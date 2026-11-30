@@ -126,6 +126,7 @@ html { scroll-behavior: smooth; }
 .cs-cap { padding: 18px; border: 1px solid var(--border-light); }
 .cs-cap__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .cs-cap p { margin: 0; font-size: 15px; line-height: 1.55; }
+.cs-cap--wide { grid-column: 1 / -1; }
 
 /* —— Takeaway band —— */
 .cs-band { padding-block: clamp(56px, 10vw, 104px); background: var(--accent); color: #fff; }

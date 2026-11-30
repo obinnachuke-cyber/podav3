@@ -65,6 +65,7 @@ const INCLUDE = [
   "release.js",
   "pickboard.js",
   "inventory-upload.js",
+  "agents.js",
   "layout.js",
   "shell.js",
   "folders.js",

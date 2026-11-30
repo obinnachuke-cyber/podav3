@@ -178,6 +178,17 @@
 .rel-check li::before { content: "○ "; color: var(--text-dim); }
 .rel-check li.ok::before { content: "● "; color: var(--purple-2); }
 .rel-note { margin: 8px 0 0; font-size: 12px; color: var(--text-dim); max-width: 64ch; }
+
+/* —— Agents section: a supplier row that opens in place —— */
+.ag-row { border-top: 1px solid var(--border); }
+.ag-row:last-child { border-bottom: 1px solid var(--border); }
+.ag-row > summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  padding: 12px 0; cursor: pointer; list-style: none;
+}
+.ag-row > summary::-webkit-details-marker { display: none; }
+.ag-row__body { padding: 0 0 16px; }
+.ag-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rel-img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .rel-img { border: 1px solid var(--border); padding: 6px; background: var(--bg); }
 .rel-img img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
