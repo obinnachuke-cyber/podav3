@@ -1019,7 +1019,7 @@
       } catch (e) { /* falls through to the plain message */ }
     }
     qaBusy("");
-    qaSay("Instagram did not share the photo. The link is kept: drop the photo or a screenshot of it.", true);
+    qaSay(`Could not get the photo${res.why ? `: ${res.why}` : ""}. The link is kept: drop the photo or a screenshot of it.`, true);
   }
 
   async function qaSave(status) {

@@ -1935,57 +1935,90 @@ async function handleIgFetch(request, env) {
   const kind = match[1].toLowerCase() === "p" ? "p" : (match[1].toLowerCase() === "tv" ? "tv" : "reel");
   const link = `https://www.instagram.com/${kind}/${match[2]}/`;
 
-  let image = "", handle = "", caption = "";
+  let handle = "", caption = "";
+  const candidates = [];   // photo addresses to try, best first
+  const why = [];          // what went wrong, so a failure can be explained
   try {
     // Link-preview readers are the one kind of visitor Instagram serves a
     // plain page to, so ask the way a preview does.
     const html = await fetchIgPage(link, "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uagent.php)");
     if (html) {
-      image = metaContent(html, "og:image");
+      const og = metaContent(html, "og:image");
+      if (og) candidates.push(og); else why.push("the post page had no photo");
       const share = parseIgShare(metaContent(html, "og:description"), metaContent(html, "og:title"));
       handle = share.handle; caption = share.caption;
-    }
-    if (!image) {
-      // The embed page is public too and names the account and the photo.
-      const embed = await fetchIgPage(`${link}embed/captioned/`, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36");
-      if (embed) {
-        const img = embed.match(/class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]*src=["']([^"']+)["']/i)
-          || embed.match(/<img[^>]+src=["']([^"']+)["'][^>]*class=["'][^"']*EmbeddedMediaImage/i);
-        if (img) image = decodeEntities(img[1]);
-        if (!handle) {
-          const user = embed.match(/class=["'][^"']*UsernameText[^"']*["'][^>]*>([A-Za-z0-9._]{1,30})</i);
-          if (user) handle = user[1];
-        }
-        if (!caption) {
-          const cap = embed.match(/class=["']Caption["'][^>]*>([\s\S]*?)<div class=["']CaptionComments/i);
-          if (cap) caption = decodeEntities(cap[1].replace(/<a[^>]*class=["']CaptionUsername["'][\s\S]*?<\/a>/i, "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-        }
-      }
+    } else {
+      why.push("the post page did not load");
     }
   } catch (e) {
     return json(502, { error: "Could not reach Instagram.", link });
   }
 
-  const result = { link, handle: IG_HANDLE_RE.test(handle) ? handle : "", caption: cleanText(caption, 280), image: "", mime: "" };
-  if (image) {
+  // The embed page is public too and names the account and the photo. It is
+  // read when the first page gave no photo, and again if its photo fails.
+  async function readEmbed() {
     try {
-      const imageUrl = new URL(image);
-      if (imageUrl.protocol === "https:" && IG_IMAGE_HOST_RE.test(imageUrl.hostname)) {
-        const imgRes = await fetch(imageUrl.toString(), { redirect: "error" });
-        const mime = (imgRes.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-        if (imgRes.ok && /^image\/(jpeg|png|webp)$/.test(mime)) {
-          const bytes = new Uint8Array(await imgRes.arrayBuffer());
-          if (bytes.length > 0 && bytes.length <= IG_MAX_IMAGE_BYTES) {
-            let binary = "";
-            for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-            result.image = `data:${mime};base64,${btoa(binary)}`;
-            result.mime = mime;
-          }
-        }
+      const embed = await fetchIgPage(`${link}embed/captioned/`, IG_BROWSER_UA);
+      if (!embed) { why.push("the embed page did not load"); return; }
+      const img = embed.match(/class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]*src=["']([^"']+)["']/i)
+        || embed.match(/<img[^>]+src=["']([^"']+)["'][^>]*class=["'][^"']*EmbeddedMediaImage/i);
+      if (img) candidates.push(decodeEntities(img[1])); else why.push("the embed page had no photo");
+      if (!handle) {
+        const user = embed.match(/class=["'][^"']*UsernameText[^"']*["'][^>]*>([A-Za-z0-9._]{1,30})</i);
+        if (user) handle = user[1];
       }
-    } catch (e) { /* the link is still returned without the photo */ }
+      if (!caption) {
+        const cap = embed.match(/class=["']Caption["'][^>]*>([\s\S]*?)<div class=["']CaptionComments/i);
+        if (cap) caption = decodeEntities(cap[1].replace(/<a[^>]*class=["']CaptionUsername["'][\s\S]*?<\/a>/i, "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+      }
+    } catch (e) { why.push("the embed page could not be read"); }
   }
+  if (!candidates.length) await readEmbed();
+
+  const result = { link, handle: "", caption: "", image: "", mime: "", why: "" };
+  let tried = 0, embedRead = !candidates.length;
+  while (!result.image && tried < candidates.length) {
+    const got = await downloadIgImage(candidates[tried++]);
+    if (got.data) { result.image = got.data; result.mime = got.mime; break; }
+    why.push(got.why);
+    if (tried >= candidates.length && !embedRead) { embedRead = true; await readEmbed(); }
+  }
+  result.handle = IG_HANDLE_RE.test(handle) ? handle : "";
+  result.caption = cleanText(caption, 280);
+  if (!result.image) result.why = why.join("; ");
   return json(200, result);
+}
+
+const IG_BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+
+// Downloads one photo from Instagram's own CDN. Every address, including any
+// redirect, must be https on an Instagram CDN host, so this can never be
+// pointed anywhere else. Returns { data, mime } or { why }.
+async function downloadIgImage(address) {
+  let target = address;
+  for (let hop = 0; hop < 3; hop++) {
+    let u;
+    try { u = new URL(target); } catch (e) { return { why: "the photo address was not valid" }; }
+    if (u.protocol !== "https:" || !IG_IMAGE_HOST_RE.test(u.hostname)) return { why: `the photo is on ${u.hostname}, not Instagram's servers` };
+    let res;
+    try {
+      res = await fetch(u.toString(), {
+        redirect: "manual",
+        headers: { "user-agent": IG_BROWSER_UA, referer: "https://www.instagram.com/", accept: "image/avif,image/webp,image/*,*/*;q=0.8" }
+      });
+    } catch (e) { return { why: "the photo request failed" }; }
+    if (res.status >= 300 && res.status < 400 && res.headers.get("location")) { target = new URL(res.headers.get("location"), u).toString(); continue; }
+    if (!res.ok) return { why: `Instagram's servers answered ${res.status} for the photo` };
+    const mime = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!/^image\/(jpeg|png|webp)$/.test(mime)) return { why: `the photo came back as ${mime || "an unknown type"}` };
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (!bytes.length) return { why: "the photo was empty" };
+    if (bytes.length > IG_MAX_IMAGE_BYTES) return { why: "the photo was over 8 MB" };
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return { data: `data:${mime};base64,${btoa(binary)}`, mime };
+  }
+  return { why: "the photo address redirected too many times" };
 }
 
 /* ============================================================
