@@ -1030,7 +1030,7 @@
       try {
         const blob = await (await fetch(res.image)).blob();
         const ext = (res.mime || "image/jpeg").split("/")[1].replace("jpeg", "jpg");
-        q.images.push(await uploadImageFile(new File([blob], `instagram.${ext}`, { type: res.mime || "image/jpeg" }), { crop45: true }));
+        q.images.push(await uploadImageFile(new File([blob], `instagram.${ext}`, { type: res.mime || "image/jpeg" })));   // kept exactly as posted, no crop
         qaBusy("");
         qaSay("Got the photo from the post. The link stays with the entry.");
         return;
