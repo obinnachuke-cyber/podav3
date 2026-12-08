@@ -112,14 +112,20 @@
   // big PNGs. Those are redrawn as a JPEG no wider than 2400 px, so any photo
   // from a phone or a computer uploads without the person resizing it first.
   // Ordinary files under 4 MB are sent untouched.
+  //
+  // With { crop45: true } the photo is cut to the largest 4:5 rectangle that
+  // fits inside it, centred, so nothing is shrunk or zoomed beyond that one
+  // cut and the file matches the 4:5 frame the Index shows it in.
   const MAX_PHOTO_SIDE = 2400;
-  async function preparePhoto(file) {
+  const FRAME = 4 / 5;
+  async function preparePhoto(file, opts) {
+    const crop45 = !!(opts && opts.crop45);
     const name = file.name || "photo";
     const isHeic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(name);
     const knownType = /^image\/(png|jpe?g|webp|gif|avif)$/i.test(file.type);
     if (!isHeic && !knownType) throw new Error(`${name}: that is not a photo.`);
     if (/gif/i.test(file.type)) return file;                      // keep animation as it is
-    if (!isHeic && file.size <= 4 * 1024 * 1024) return file;
+    if (!crop45 && !isHeic && file.size <= 4 * 1024 * 1024) return file;
 
     let picture = null;
     try { picture = await createImageBitmap(file); } catch (e) { picture = null; }
@@ -140,14 +146,26 @@
     }
     const width = picture.width || picture.naturalWidth;
     const height = picture.height || picture.naturalHeight;
-    const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(width, height));
+
+    // The part of the original that is kept: all of it, or the largest 4:5.
+    let sx = 0, sy = 0, sw = width, sh = height;
+    if (crop45) {
+      if (width / height > FRAME) { sw = Math.round(height * FRAME); sx = Math.round((width - sw) / 2); }   // too wide: trim the sides
+      else { sh = Math.round(width / FRAME); sy = Math.round((height - sh) / 2); }                          // too tall: trim top and bottom
+      // Already 4:5 to within a pixel or two, a normal file: send it untouched.
+      if (sw >= width - 2 && sh >= height - 2 && !isHeic && file.size <= 4 * 1024 * 1024) {
+        if (picture.close) picture.close();
+        return file;
+      }
+    }
+    const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(sw, sh));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
+    canvas.width = Math.max(1, Math.round(sw * scale));
+    canvas.height = Math.max(1, Math.round(sh * scale));
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff";                                       // PNG transparency becomes white
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(picture, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
     if (picture.close) picture.close();
     const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.88));
     if (!blob) throw new Error(`${name}: could not convert that image.`);
@@ -155,8 +173,8 @@
   }
 
   // Validate and upload one image to the note-media bucket (admin only).
-  async function uploadImageFile(original) {
-    const file = await preparePhoto(original);
+  async function uploadImageFile(original, opts) {
+    const file = await preparePhoto(original, opts);
     if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name}: images must be under 10 MB.`);
     return D().uploadNoteMedia(file, {});
   }
@@ -930,7 +948,7 @@
         <p class="qa__or" aria-hidden="true">or</p>
         <label class="qa__drop" id="qaDrop" for="qaFiles">
           <span class="qa__drop-main">Drop photos here</span>
-          <span class="qa__drop-sub">Tap to choose from Photos or your computer. You can also paste a photo.</span>
+          <span class="qa__drop-sub">Tap to choose from Photos or your computer. You can also paste a photo. Saved as the largest 4:5 that fits.</span>
           <input type="file" id="qaFiles" accept="image/*,.heic,.heif" multiple hidden data-rel-file="qa-add" />
         </label>
         <div class="qa__thumbs" id="qaThumbs"></div>
@@ -978,7 +996,7 @@
     qaSay("");
     for (let i = 0; i < list.length; i++) {
       qaBusy(list.length > 1 ? `Uploading ${i + 1} of ${list.length}…` : "Uploading…");
-      try { R.qa.images.push(await uploadImageFile(list[i])); }
+      try { R.qa.images.push(await uploadImageFile(list[i], { crop45: true })); }
       catch (e) { qaBusy(""); qaSay(e.message || "Upload failed.", true); return; }
     }
     qaBusy("");
@@ -1012,7 +1030,7 @@
       try {
         const blob = await (await fetch(res.image)).blob();
         const ext = (res.mime || "image/jpeg").split("/")[1].replace("jpeg", "jpg");
-        q.images.push(await uploadImageFile(new File([blob], `instagram.${ext}`, { type: res.mime || "image/jpeg" })));
+        q.images.push(await uploadImageFile(new File([blob], `instagram.${ext}`, { type: res.mime || "image/jpeg" }), { crop45: true }));
         qaBusy("");
         qaSay("Got the photo from the post. The link stays with the entry.");
         return;
