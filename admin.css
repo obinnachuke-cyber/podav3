@@ -193,6 +193,47 @@
 .rel-img { border: 1px solid var(--border); padding: 6px; background: var(--bg); }
 .rel-img img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 .rel-img--cover { outline: 2px solid var(--purple); }
+
+/* —— Index quick add: link, photo drop, handle, caption —— */
+.qa { max-width: 640px; margin: 16px 0 28px; padding: 16px; border: 1px solid var(--border); background: var(--bg); }
+.qa .field { margin: 0; }
+.qa input { font-size: 16px; min-height: 44px; }          /* 16px stops iPhone Safari zooming on focus */
+.qa__linkrow { display: flex; gap: 8px; }
+.qa__linkrow input { flex: 1 1 auto; min-width: 0; }
+.qa__linkrow .btn { flex: 0 0 auto; min-height: 44px; }
+.qa__or { margin: 10px 0; text-align: center; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); }
+.qa__drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 110px; padding: 16px; text-align: center; cursor: pointer;
+  border: 1px dashed var(--border-light, var(--border)); background: var(--bg-box);
+  -webkit-tap-highlight-color: transparent;
+}
+.qa__drop:hover, .qa__drop--over { border-color: var(--purple); background: var(--bg-box-hover, var(--bg-box)); }
+.qa__drop-main { font-weight: 700; font-size: 15px; }
+.qa__drop-sub { font-size: 12px; color: var(--text-dim); max-width: 36ch; }
+.qa__thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.qa__thumbs:empty { display: none; }
+.qa__thumb { position: relative; margin: 0; width: 88px; border: 1px solid var(--border); }
+.qa__thumb img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.qa__thumb--cover { outline: 2px solid var(--purple); }
+.qa__x {
+  position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; border: none; border-radius: 50%;
+  background: rgba(0,0,0,.65); color: #fff; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.qa__two { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 14px; }
+.qa__status { min-height: 18px; margin: 12px 0 0; font-size: 12px; color: var(--text-dim); }
+.qa__status--bad { color: #b3541e; }
+.qa--busy .qa__drop { opacity: .6; pointer-events: none; }
+.qa__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.qa__actions .btn { min-height: 44px; }
+.qa__actions .btn--primary { flex: 1 1 140px; }
+@media (min-width: 640px) { .qa__two { grid-template-columns: 1fr 2fr; } }
+/* On a phone the link box gets the full width; pasting already fetches, the button is the backup. */
+@media (max-width: 520px) {
+  .qa__linkrow { flex-wrap: wrap; }
+  .qa__linkrow input { flex: 1 1 100%; }
+  .qa__linkrow .btn { flex: 1 1 100%; }
+}
 .rel-preview { border: 1px solid var(--border); padding: 12px; background: var(--bg); }
 @media (max-width: 560px) {
   .rel-menu__list { right: auto; left: 0; }

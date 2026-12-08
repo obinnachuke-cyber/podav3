@@ -1871,6 +1871,124 @@ async function serveSellerPage(request, env, url) {
 }
 
 /* ============================================================
+   /api/ig-fetch   admin, POST { url }
+
+   Reads a public Instagram post link and returns its photo, its caption and
+   the account handle, so the Index can be filled from a pasted link. The
+   photo comes back as a data URL because Instagram's image links expire and
+   the browser cannot read them across sites: the admin page re-uploads it to
+   poda's own storage.
+
+   Safety: only instagram.com/p, /reel and /tv links are accepted, and only
+   images on Instagram's own CDN hosts are fetched, so this cannot be pointed
+   at any other address. Best effort: Instagram sometimes refuses
+   unauthenticated readers, and then the answer says so plainly.
+   ============================================================ */
+const IG_POST_RE = /^https?:\/\/(?:www\.)?instagram\.com\/(?:[A-Za-z0-9._]+\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]{5,40})/i;
+const IG_IMAGE_HOST_RE = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/i;
+const IG_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+function decodeEntities(text) {
+  return String(text || "")
+    .replace(/&quot;/g, '"').replace(/&#039;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&amp;/g, "&");
+}
+
+function metaContent(html, key) {
+  const a = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${key}["'][^>]*content=["']([^"']*)["']`, "i"));
+  const b = html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${key}["']`, "i"));
+  return decodeEntities((a && a[1]) || (b && b[1]) || "");
+}
+
+// Pulls the handle and caption out of Instagram's own share text, which reads
+// like:  12 likes, 1 comments - handle on March 3, 2026: "the caption".
+function parseIgShare(description, title) {
+  const out = { handle: "", caption: "" };
+  const fromDesc = String(description || "").match(/-\s+([A-Za-z0-9._]{1,30})\s+on\s+[^:]+:\s*["“]?([\s\S]*?)["”]?\.?\s*$/);
+  if (fromDesc) { out.handle = fromDesc[1]; out.caption = fromDesc[2]; }
+  if (!out.caption) {
+    const fromTitle = String(title || "").match(/on Instagram:\s*["“]([\s\S]*?)["”]\s*$/);
+    if (fromTitle) out.caption = fromTitle[1];
+  }
+  return out;
+}
+
+async function fetchIgPage(pageUrl, userAgent) {
+  const res = await fetch(pageUrl, {
+    headers: { "user-agent": userAgent, "accept-language": "en-US,en;q=0.9", accept: "text/html" },
+    redirect: "follow"
+  });
+  return res.ok ? res.text() : "";
+}
+
+async function handleIgFetch(request, env) {
+  if (request.method !== "POST") return json(405, { error: "Method not allowed." });
+  const auth = await verifyAdmin(request, env, "read Instagram posts");
+  if (!auth.ok) return json(auth.status, { error: auth.error });
+
+  let body;
+  try { body = await request.json(); } catch (e) { return json(400, { error: "Send JSON." }); }
+  const match = String((body && body.url) || "").trim().match(IG_POST_RE);
+  if (!match) return json(400, { error: "That is not an Instagram post link. Paste a link that looks like instagram.com/p/…" });
+  const kind = match[1].toLowerCase() === "p" ? "p" : (match[1].toLowerCase() === "tv" ? "tv" : "reel");
+  const link = `https://www.instagram.com/${kind}/${match[2]}/`;
+
+  let image = "", handle = "", caption = "";
+  try {
+    // Link-preview readers are the one kind of visitor Instagram serves a
+    // plain page to, so ask the way a preview does.
+    const html = await fetchIgPage(link, "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uagent.php)");
+    if (html) {
+      image = metaContent(html, "og:image");
+      const share = parseIgShare(metaContent(html, "og:description"), metaContent(html, "og:title"));
+      handle = share.handle; caption = share.caption;
+    }
+    if (!image) {
+      // The embed page is public too and names the account and the photo.
+      const embed = await fetchIgPage(`${link}embed/captioned/`, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36");
+      if (embed) {
+        const img = embed.match(/class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]*src=["']([^"']+)["']/i)
+          || embed.match(/<img[^>]+src=["']([^"']+)["'][^>]*class=["'][^"']*EmbeddedMediaImage/i);
+        if (img) image = decodeEntities(img[1]);
+        if (!handle) {
+          const user = embed.match(/class=["'][^"']*UsernameText[^"']*["'][^>]*>([A-Za-z0-9._]{1,30})</i);
+          if (user) handle = user[1];
+        }
+        if (!caption) {
+          const cap = embed.match(/class=["']Caption["'][^>]*>([\s\S]*?)<div class=["']CaptionComments/i);
+          if (cap) caption = decodeEntities(cap[1].replace(/<a[^>]*class=["']CaptionUsername["'][\s\S]*?<\/a>/i, "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+        }
+      }
+    }
+  } catch (e) {
+    return json(502, { error: "Could not reach Instagram.", link });
+  }
+
+  const result = { link, handle: IG_HANDLE_RE.test(handle) ? handle : "", caption: cleanText(caption, 280), image: "", mime: "" };
+  if (image) {
+    try {
+      const imageUrl = new URL(image);
+      if (imageUrl.protocol === "https:" && IG_IMAGE_HOST_RE.test(imageUrl.hostname)) {
+        const imgRes = await fetch(imageUrl.toString(), { redirect: "error" });
+        const mime = (imgRes.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+        if (imgRes.ok && /^image\/(jpeg|png|webp)$/.test(mime)) {
+          const bytes = new Uint8Array(await imgRes.arrayBuffer());
+          if (bytes.length > 0 && bytes.length <= IG_MAX_IMAGE_BYTES) {
+            let binary = "";
+            for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            result.image = `data:${mime};base64,${btoa(binary)}`;
+            result.mime = mime;
+          }
+        }
+      }
+    } catch (e) { /* the link is still returned without the photo */ }
+  }
+  return json(200, result);
+}
+
+/* ============================================================
    Index entries: /index/<name> and /go/<name>
 
    An Index entry is a published lookbook set that carries a brand or
@@ -2672,6 +2790,7 @@ export default {
       return handleIndexGo(request, env, ctx, decodeURIComponent(url.pathname.slice(4)).replace(/\/$/, ""));
     }
 
+    if (url.pathname === "/api/ig-fetch") return handleIgFetch(request, env);
     if (url.pathname === "/api/notes-send") return handleNotesSend(request, env);
     if (url.pathname === "/api/release-send") return handleReleaseSend(request, env);
     if (url.pathname === "/api/release-reminders") return handleReleaseReminders(request, env);

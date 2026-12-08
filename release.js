@@ -108,11 +108,55 @@
       /is_working|does not exist|schema cache|Could not find/i.test(e.message || ""));
   }
 
-  // Validate and upload one image to the note-media bucket (admin only).
-  async function uploadImageFile(file) {
-    if (!/^image\/(png|jpe?g|webp|gif|avif)$/i.test(file.type)) {
-      throw new Error(`${file.name}: only image files can be uploaded.`);
+  // iPhone photos arrive as HEIC or as very large files, and screenshots as
+  // big PNGs. Those are redrawn as a JPEG no wider than 2400 px, so any photo
+  // from a phone or a computer uploads without the person resizing it first.
+  // Ordinary files under 4 MB are sent untouched.
+  const MAX_PHOTO_SIDE = 2400;
+  async function preparePhoto(file) {
+    const name = file.name || "photo";
+    const isHeic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(name);
+    const knownType = /^image\/(png|jpe?g|webp|gif|avif)$/i.test(file.type);
+    if (!isHeic && !knownType) throw new Error(`${name}: that is not a photo.`);
+    if (/gif/i.test(file.type)) return file;                      // keep animation as it is
+    if (!isHeic && file.size <= 4 * 1024 * 1024) return file;
+
+    let picture = null;
+    try { picture = await createImageBitmap(file); } catch (e) { picture = null; }
+    if (!picture) {
+      // Safari opens HEIC through an image element when createImageBitmap cannot.
+      picture = await new Promise(resolve => {
+        const href = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(href); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(href); resolve(null); };
+        img.src = href;
+      });
     }
+    if (!picture) {
+      throw new Error(isHeic
+        ? `${name}: this browser cannot open HEIC photos. Choose it from Photos on the iPhone, or use Safari.`
+        : `${name}: could not read that image.`);
+    }
+    const width = picture.width || picture.naturalWidth;
+    const height = picture.height || picture.naturalHeight;
+    const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";                                       // PNG transparency becomes white
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    if (picture.close) picture.close();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.88));
+    if (!blob) throw new Error(`${name}: could not convert that image.`);
+    return new File([blob], name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  }
+
+  // Validate and upload one image to the note-media bucket (admin only).
+  async function uploadImageFile(original) {
+    const file = await preparePhoto(original);
     if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name}: images must be under 10 MB.`);
     return D().uploadNoteMedia(file, {});
   }
@@ -592,6 +636,19 @@
     return /^[A-Za-z0-9._]{1,30}$/.test(v) ? v : null;
   }
 
+  // An Instagram post, reel or tv link, with or without https and tracking
+  // junk, becomes https://www.instagram.com/p/CODE/. Returns "" when empty
+  // and null when it is not a post link.
+  function cleanPostLink(value) {
+    let v = String(value || "").trim();
+    if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    const m = v.match(/^https?:\/\/(?:www\.)?instagram\.com\/(?:[A-Za-z0-9._]+\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]{5,40})/i);
+    if (!m) return null;
+    const kind = m[1].toLowerCase() === "p" ? "p" : (m[1].toLowerCase() === "tv" ? "tv" : "reel");
+    return `https://www.instagram.com/${kind}/${m[2]}/`;
+  }
+
   // A short, readable name for the entry's link. Kept once chosen, so a link
   // you have already sent never changes when the title is edited.
   function makeSlug(title, takenBy) {
@@ -627,6 +684,8 @@
             </select></div>
           <div class="field"><label for="relSetInstagram">Instagram</label>
             <input id="relSetInstagram" type="text" value="${esc(s.instagram || "")}" placeholder="@handle" autocomplete="off" /></div>
+          <div class="field field--full"><label for="relSetPost">Instagram post link</label>
+            <input id="relSetPost" type="url" inputmode="url" value="${esc(s.sourceUrl || "")}" placeholder="https://www.instagram.com/p/…" autocomplete="off" /></div>
           <div class="field field--full"><label for="relSetCredit">Credit line</label>
             <input id="relSetCredit" type="text" value="${esc(s.credit || "")}" placeholder="Leave empty to credit the Instagram handle" /></div>
           <div class="field field--full"><label for="relSetFolder">Folder</label>
@@ -670,6 +729,7 @@
     if (m.index) {
       const kind = val("relSetKind"); if (kind !== null) s.kind = kind;
       const ig = val("relSetInstagram"); if (ig !== null) s.instagram = ig;
+      const post = val("relSetPost"); if (post !== null) s.sourceUrl = post;
       const credit = val("relSetCredit"); if (credit !== null) s.credit = credit;
       const folder = val("relSetFolder"); if (folder !== null) s.relatedDropId = folder;
     }
@@ -733,6 +793,9 @@
       const handle = cleanHandle(s.instagram);
       if (handle === null) { modalError("That is not an Instagram handle. Use @name or paste the profile link."); return; }
       s.instagram = handle;
+      const post = cleanPostLink(s.sourceUrl);
+      if (post === null) { modalError("That is not an Instagram post link. It should look like instagram.com/p/…"); return; }
+      s.sourceUrl = post;
       if (s.status === "published" && !(s.images || []).length) { modalError("Add at least one image before publishing."); return; }
       s.credit = String(s.credit || "").trim();
       s.framing = String(s.framing || "").trim();
@@ -795,6 +858,7 @@
               ${n === null ? "" : ` · ${n} Instagram click${n === 1 ? "" : "s"}`}
             </p>
             ${link ? `<p class="rel-row__meta">${esc(link)}</p>` : ""}
+            ${s.sourceUrl ? `<p class="rel-row__meta"><a href="${esc(s.sourceUrl)}" target="_blank" rel="noopener">Instagram post ↗</a></p>` : ""}
           </div>
           <div class="rel-actions">
             ${link && live ? `<button type="button" class="btn" data-rel="index-copy" data-id="${esc(s.id)}">Copy link</button>` : ""}
@@ -810,10 +874,11 @@
         <span class="section-bar__label">Index</span>
         <span class="section-bar__title">Brands and references</span>
       </div>
-      <p class="rel-note">A published entry has its own link. Send that link to a brand, or post it. The Instagram button on the page is counted.</p>
-      <p><button type="button" class="btn btn--primary" data-rel="index-new">New index entry</button></p>
+      <p class="rel-note">Paste an Instagram post link or drop a photo, add one line, publish. A published entry has its own link. The Instagram button on the page is counted.</p>
+      ${quickAddHTML()}
       ${clicks === null ? `<p class="rel-note">Click counts are off until you run migrations/20261114_index_clicks.sql in Supabase.</p>` : ""}
       ${entries.length ? entries.map(row).join("") : `<p class="admin-empty">No entries yet.</p>`}`;
+    qaBind();
   }
 
   async function indexToggle(id) {
@@ -840,6 +905,187 @@
     try { await navigator.clipboard.writeText(link); alert("Link copied:\n" + link); }
     catch (e) { window.prompt("Copy this link:", link); }
   }
+
+  /* ============================================================
+     Quick add: the Instagram-native way to make an Index entry.
+     A pasted post link fills the photo, handle and caption by itself and
+     stays on the entry. Or drop, tap or paste a photo. Then one line of
+     caption and Publish. Works the same from a computer (drag, drop, paste)
+     and an iPhone (tap, choose from Photos).
+     ============================================================ */
+  const QA_BLANK = () => ({ link: "", handle: "", caption: "", images: [], busy: "", note: "", bad: false, scrapedFor: "" });
+  R.qa = QA_BLANK();
+
+  function quickAddHTML() {
+    return `
+      <section class="qa" id="qaBox" aria-label="Quick add">
+        <div class="field qa__link">
+          <label for="qaLink">Instagram post link</label>
+          <div class="qa__linkrow">
+            <input id="qaLink" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+                   placeholder="Paste an Instagram post link" />
+            <button type="button" class="btn" data-rel="qa-fetch">Get photo</button>
+          </div>
+        </div>
+        <p class="qa__or" aria-hidden="true">or</p>
+        <label class="qa__drop" id="qaDrop" for="qaFiles">
+          <span class="qa__drop-main">Drop photos here</span>
+          <span class="qa__drop-sub">Tap to choose from Photos or your computer. You can also paste a photo.</span>
+          <input type="file" id="qaFiles" accept="image/*,.heic,.heif" multiple hidden data-rel-file="qa-add" />
+        </label>
+        <div class="qa__thumbs" id="qaThumbs"></div>
+        <div class="qa__two">
+          <div class="field"><label for="qaHandle">Instagram</label>
+            <input id="qaHandle" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@handle" /></div>
+          <div class="field"><label for="qaCaption">Caption</label>
+            <input id="qaCaption" type="text" maxlength="280" autocomplete="off" placeholder="One line on why you picked it" /></div>
+        </div>
+        <p class="qa__status" id="qaStatus" role="status" aria-live="polite"></p>
+        <div class="qa__actions">
+          <button type="button" class="btn btn--primary" id="qaPublish" data-rel="qa-save" data-status="published">Publish</button>
+          <button type="button" class="btn" id="qaDraft" data-rel="qa-save" data-status="draft">Save draft</button>
+          <button type="button" class="btn" data-rel="index-new">Full form</button>
+        </div>
+      </section>`;
+  }
+
+  // Writes the state onto the card without redrawing it, so typing and focus
+  // are never lost while a photo uploads.
+  function qaPaint() {
+    const q = R.qa;
+    const box = document.getElementById("qaBox");
+    if (!box) return;
+    const put = (id, value) => { const el = document.getElementById(id); if (el && el.value !== value) el.value = value; };
+    put("qaLink", q.link); put("qaHandle", q.handle); put("qaCaption", q.caption);
+    document.getElementById("qaThumbs").innerHTML = q.images.map((url, i) => `
+      <figure class="qa__thumb${i === 0 ? " qa__thumb--cover" : ""}">
+        <img src="${esc(url)}" alt="" />
+        <button type="button" class="qa__x" data-rel="qa-remove" data-i="${i}" aria-label="Remove photo">×</button>
+      </figure>`).join("");
+    const status = document.getElementById("qaStatus");
+    status.textContent = q.busy || q.note;
+    status.classList.toggle("qa__status--bad", !q.busy && q.bad);
+    box.classList.toggle("qa--busy", !!q.busy);
+    ["qaPublish", "qaDraft"].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = !!q.busy; });
+  }
+
+  function qaSay(note, bad) { R.qa.note = note || ""; R.qa.bad = !!bad; qaPaint(); }
+  function qaBusy(text) { R.qa.busy = text || ""; qaPaint(); }
+
+  async function qaAddFiles(files) {
+    const list = Array.from(files || []).filter(f => /^image\//i.test(f.type) || /\.(heic|heif)$/i.test(f.name || ""));
+    if (!list.length) { qaSay("Those are not photos.", true); return; }
+    qaSay("");
+    for (let i = 0; i < list.length; i++) {
+      qaBusy(list.length > 1 ? `Uploading ${i + 1} of ${list.length}…` : "Uploading…");
+      try { R.qa.images.push(await uploadImageFile(list[i])); }
+      catch (e) { qaBusy(""); qaSay(e.message || "Upload failed.", true); return; }
+    }
+    qaBusy("");
+  }
+
+  // Reads the pasted post: the photo is uploaded to poda's own storage, since
+  // Instagram's image links expire, and the link itself is kept on the entry.
+  async function qaFetchPost() {
+    const q = R.qa;
+    const raw = q.link.trim();
+    if (!raw) { qaSay("Paste an Instagram post link first.", true); return; }
+    const post = cleanPostLink(raw);
+    if (!post) { qaSay("That is not an Instagram post link. It should look like instagram.com/p/…", true); return; }
+    q.link = post;
+    if (q.scrapedFor === post) { qaPaint(); return; }
+    qaSay("");
+    qaBusy("Reading the post…");
+    let res;
+    try { res = await D().adminPost("/api/ig-fetch", { url: post }); }
+    catch (e) { res = { ok: false, error: e.message || "Could not reach the server." }; }
+    q.scrapedFor = post;
+    if (!res.ok && !res.link) {
+      qaBusy("");
+      qaSay(`${res.error || "Could not read that post."} The link is kept. Add the photo by hand.`, true);
+      return;
+    }
+    if (res.handle && !q.handle.trim()) q.handle = "@" + res.handle;
+    if (res.caption && !q.caption.trim()) q.caption = res.caption.slice(0, 200);
+    if (res.image) {
+      qaBusy("Saving the photo…");
+      try {
+        const blob = await (await fetch(res.image)).blob();
+        const ext = (res.mime || "image/jpeg").split("/")[1].replace("jpeg", "jpg");
+        q.images.push(await uploadImageFile(new File([blob], `instagram.${ext}`, { type: res.mime || "image/jpeg" })));
+        qaBusy("");
+        qaSay("Got the photo from the post. The link stays with the entry.");
+        return;
+      } catch (e) { /* falls through to the plain message */ }
+    }
+    qaBusy("");
+    qaSay("Instagram did not share the photo. The link is kept: drop the photo or a screenshot of it.", true);
+  }
+
+  async function qaSave(status) {
+    const q = R.qa;
+    if (q.busy) return;
+    const handle = cleanHandle(q.handle);
+    if (handle === null) { qaSay("That is not an Instagram handle. Use @name.", true); return; }
+    const post = cleanPostLink(q.link);
+    if (post === null) { qaSay("That is not an Instagram post link. It should look like instagram.com/p/…", true); return; }
+    if (!q.images.length && !post) { qaSay("Add a photo or paste a post link.", true); return; }
+    if (status === "published" && !q.images.length) { qaSay("Add the photo before publishing. Save as a draft to keep the link for now.", true); return; }
+
+    const id = genId("study");
+    const caption = q.caption.trim();
+    const title = handle || caption.slice(0, 40) || "Untitled";
+    const entry = {
+      id, title, framing: caption, date: new Date().toISOString().slice(0, 10), status,
+      coverImage: q.images[0] || "", images: q.images.slice(), captions: q.images.map(() => ""),
+      relatedNoteId: "", relatedDropId: "", studyNumber: "",
+      kind: "brand", instagram: handle, credit: "", sourceUrl: post,
+      slug: makeSlug(title, id), releaseOrder: R.data ? R.data.studies.length : 0
+    };
+    qaBusy("Saving…");
+    try { await D().upsertStudy(entry); }
+    catch (e) { qaBusy(""); qaSay(e.message || "Could not save.", true); return; }
+    studyState.studies.unshift(entry);
+    R.qa = QA_BLANK();
+    await renderIndex();
+    R.qa.note = status === "published" ? "Published. Copy its link below." : "Saved as a draft.";
+    qaPaint();
+  }
+
+  function qaBind() {
+    const box = document.getElementById("qaBox");
+    if (!box) return;
+    const link = document.getElementById("qaLink");
+    link.addEventListener("input", () => { R.qa.link = link.value; });
+    // Pasting a link starts reading it at once, no button needed.
+    link.addEventListener("paste", () => setTimeout(() => { R.qa.link = link.value; qaFetchPost(); }, 0));
+    link.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); R.qa.link = link.value; qaFetchPost(); } });
+    document.getElementById("qaHandle").addEventListener("input", e => { R.qa.handle = e.target.value; });
+    document.getElementById("qaCaption").addEventListener("input", e => { R.qa.caption = e.target.value; });
+    document.getElementById("qaCaption").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); qaSave("published"); } });
+
+    // Drag and drop from a computer.
+    const drop = document.getElementById("qaDrop");
+    ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("qa__drop--over"); }));
+    ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("qa__drop--over"); }));
+    drop.addEventListener("drop", e => {
+      const text = e.dataTransfer && e.dataTransfer.getData("text/uri-list");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) qaAddFiles(e.dataTransfer.files);
+      else if (text && cleanPostLink(text)) { R.qa.link = text.split("\n")[0].trim(); qaPaint(); qaFetchPost(); }
+    });
+    qaPaint();
+  }
+
+  // Paste a photo or a post link anywhere on the Index page.
+  document.addEventListener("paste", e => {
+    if (!document.getElementById("qaBox") || !e.clipboardData) return;
+    const files = Array.from(e.clipboardData.files || []).filter(f => /^image\//i.test(f.type));
+    if (files.length) { e.preventDefault(); qaAddFiles(files); return; }
+    const tag = (e.target && e.target.tagName) || "";
+    if (/^(INPUT|TEXTAREA)$/.test(tag)) return;
+    const text = e.clipboardData.getData("text");
+    if (cleanPostLink(text)) { e.preventDefault(); R.qa.link = text.trim(); qaPaint(); qaFetchPost(); }
+  });
 
   /* —— Existing note / set pickers —— */
   function openNotePicker() {
@@ -1721,6 +1967,9 @@
         case "detach-note": await detachNote(id); break;
         case "new-set": openSetModal(null); break;
         case "index-new": openSetModal(null, { index: true }); break;
+        case "qa-fetch": R.qa.link = (document.getElementById("qaLink") || {}).value || ""; await qaFetchPost(); break;
+        case "qa-save": await qaSave(el.dataset.status); break;
+        case "qa-remove": R.qa.images.splice(Number(el.dataset.i), 1); qaPaint(); break;
         case "index-edit": openSetModal(id); break;
         case "index-toggle": await indexToggle(id); break;
         case "index-delete": await indexDelete(id); break;
@@ -1801,7 +2050,8 @@
     if (!f || !f.files || !f.files.length) return;
     const kind = f.dataset.relFile;
     try {
-      if (kind === "update-image") { R.modal.newFile = f.files[0]; drawUpdateImage(); }
+      if (kind === "qa-add") await qaAddFiles(f.files);
+      else if (kind === "update-image") { R.modal.newFile = f.files[0]; drawUpdateImage(); }
       else if (kind === "set-add") await addSetImages(f.files);
       else if (kind === "set-img-replace") await replaceSetImage(Number(f.dataset.i), f.files[0]);
       else if (kind === "cover") await uploadCover(f.files[0]);

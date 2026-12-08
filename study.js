@@ -111,6 +111,8 @@
     const goHref = handle
       ? (study.slug && study.status === "published" ? `/go/${encodeURIComponent(study.slug)}` : `https://www.instagram.com/${handle}/`)
       : "";
+    // The Instagram post this entry came from, when the admin kept its link.
+    const postHref = /^https:\/\/www\.instagram\.com\/(p|reel|tv)\/[A-Za-z0-9_-]+\/$/.test(study.sourceUrl || "") ? study.sourceUrl : "";
     const credit = String(study.credit || "").trim() || (handle ? `@${handle}` : "");
     const contact = window.PODA_CONTACT_EMAIL || "";
     const removeHref = contact
@@ -120,6 +122,7 @@
         <footer class="sae">
           <div class="sae__row">
             ${goHref ? `<a class="sae__ig" href="${esc(goHref)}" target="_blank" rel="noopener">@${esc(handle)} <span>on Instagram ↗</span></a>` : ""}
+            ${postHref ? `<a class="sae__ig" href="${esc(postHref)}" target="_blank" rel="noopener"><span>View the post ↗</span></a>` : ""}
             ${credit ? `<p class="sae__credit">Images: ${esc(credit)}</p>` : ""}
           </div>
           <div class="sae__join">
