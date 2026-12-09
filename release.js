@@ -695,17 +695,8 @@
       </div>`).join("");
 
     const indexFields = m.index ? `
-          <div class="field"><label for="relSetKind">Kind</label>
-            <select id="relSetKind">
-              <option value="brand"${s.kind !== "reference" ? " selected" : ""}>Brand</option>
-              <option value="reference"${s.kind === "reference" ? " selected" : ""}>Reference</option>
-            </select></div>
-          <div class="field"><label for="relSetInstagram">Instagram</label>
-            <input id="relSetInstagram" type="text" value="${esc(s.instagram || "")}" placeholder="@handle" autocomplete="off" /></div>
           <div class="field field--full"><label for="relSetPost">Instagram post link</label>
             <input id="relSetPost" type="url" inputmode="url" value="${esc(s.sourceUrl || "")}" placeholder="https://www.instagram.com/p/…" autocomplete="off" /></div>
-          <div class="field field--full"><label for="relSetCredit">Credit line</label>
-            <input id="relSetCredit" type="text" value="${esc(s.credit || "")}" placeholder="Leave empty to credit the Instagram handle" /></div>
           <div class="field field--full"><label for="relSetFolder">Folder</label>
             <select id="relSetFolder"><option value="">None, stands on its own</option>${(R.indexReleases || []).map(r =>
               `<option value="${esc(r.id)}"${s.relatedDropId === r.id ? " selected" : ""}>${esc(releaseLabel(r))} — ${esc(r.title || "Untitled")}</option>`).join("")}</select></div>` : "";
@@ -716,8 +707,8 @@
           <div class="field field--full"><label for="relSetTitle">${m.index ? "Brand or title" : "Title"}</label>
             <input id="relSetTitle" type="text" value="${esc(s.title)}" /></div>
           ${indexFields}
-          <div class="field field--full"><label for="relSetFraming">${m.index ? "Why poda picked this" : "Framing (one sentence)"}</label>
-            <textarea id="relSetFraming" rows="2">${esc(s.framing)}</textarea></div>
+          ${m.index ? "" : `<div class="field field--full"><label for="relSetFraming">Framing (one sentence)</label>
+            <textarea id="relSetFraming" rows="2">${esc(s.framing)}</textarea></div>`}
           ${m.index ? `<div class="field field--full"><label for="relSetInsights">Tracy insights</label>
             <textarea id="relSetInsights" rows="8" placeholder="Paste the research you have reviewed. Optional. Shown on the entry page behind a small “more” link, and readable by Magic.">${esc(s.tracyInsights || "")}</textarea></div>` : ""}
           <div class="field"><label for="relSetStatus">Status</label>
