@@ -3468,6 +3468,19 @@ button.card-link {
 .study-card__title { margin: 6px 0 0; font-family: var(--font-serif); font-size: 1.2rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
 .study-card__framing { margin: 6px 0 0; font-size: 12px; color: var(--text-dim); line-height: 1.5; }
 
+/* Index entries: the photo leads. The account and caption read small and
+   close under it, in the same type as the line above them. */
+.study-card--entry .study-card__meta { padding: 8px 0 0; }
+.study-card--entry .study-card__num { display: block; }
+.study-card--entry .study-card__title {
+  margin: 3px 0 0; font-family: var(--font); font-size: 11px; font-weight: 400;
+  letter-spacing: 0.02em; line-height: 1.35; overflow-wrap: anywhere;
+}
+.study-card--entry .study-card__framing {
+  margin: 2px 0 0; font-size: 11px; line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
 /* Study detail */
 .study-article__header { max-width: 720px; margin: 0 auto 32px; }
 .study-article__eyebrow {
