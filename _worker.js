@@ -2079,6 +2079,26 @@ function indexHead(entry, siteUrl) {
   return { title, description, tags };
 }
 
+// The entry as plain HTML, put in the page before any script runs. Visitors
+// whose browser or assistant does not run JavaScript, and crawlers, read the
+// title, caption, links and the insight text from this. study.js replaces it
+// with the full page as soon as it loads.
+function indexStaticBody(entry) {
+  const handle = IG_HANDLE_RE.test(String(entry.instagram || "")) ? entry.instagram : "";
+  const post = /^https:\/\/www\.instagram\.com\/(p|reel|tv)\/[A-Za-z0-9_-]+\/$/.test(entry.sourceUrl || "") ? entry.sourceUrl : "";
+  const credit = String(entry.credit || "").trim() || (handle ? `@${handle}` : "");
+  const insights = String(entry.tracyInsights || "").trim();
+  const parts = [
+    `<h1>${escapeHTML(entry.title || "Index")}</h1>`,
+    entry.framing ? `<p>${escapeHTML(entry.framing)}</p>` : "",
+    handle ? `<p><a href="https://www.instagram.com/${escapeHTML(handle)}/">@${escapeHTML(handle)} on Instagram</a></p>` : "",
+    post ? `<p><a href="${escapeHTML(post)}">View the post</a></p>` : "",
+    credit ? `<p>Images: ${escapeHTML(credit)}</p>` : "",
+    insights ? `<section aria-label="More"><h2>More</h2><p style="white-space:pre-line">${escapeHTML(insights)}</p></section>` : ""
+  ];
+  return parts.filter(Boolean).join("\n      ");
+}
+
 async function serveIndexEntry(request, env, url, key) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "Method not allowed." });
   let res = await env.ASSETS.fetch(new Request(new URL("/study.html", url.origin), request));
@@ -2094,7 +2114,8 @@ async function serveIndexEntry(request, env, url, key) {
   html = html
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHTML(head.title)}</title>`)
     .replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${escapeHTML(head.description)}" />`)
-    .replace(/<\/head>/i, `  ${head.tags}\n</head>`);
+    .replace(/<\/head>/i, `  ${head.tags}\n</head>`)
+    .replace(/<p class="status-message" id="studyStatus">[\s\S]*?<\/p>/i, () => `<div id="studyStatus">\n      ${indexStaticBody(entry)}\n    </div>`);
   const headers = new Headers(res.headers);
   headers.delete("content-length");
   headers.set("content-type", "text/html; charset=utf-8");

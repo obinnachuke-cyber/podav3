@@ -64,6 +64,22 @@
     });
   }
 
+  // "more" opens the insight text under the links row; "close" or a second
+  // click on "more" shuts it. Both are real buttons, so keyboard and touch work.
+  function bindInsights(page) {
+    const more = page.querySelector("#saeMore");
+    const panel = page.querySelector("#saeInsights");
+    if (!more || !panel) return;
+    function set(open) {
+      panel.hidden = !open;
+      more.setAttribute("aria-expanded", open ? "true" : "false");
+      more.textContent = open ? "less" : "more";
+    }
+    more.addEventListener("click", () => set(panel.hidden));
+    page.querySelector("#saeLess").addEventListener("click", () => { set(false); more.focus(); });
+    panel.addEventListener("keydown", e => { if (e.key === "Escape") { set(false); more.focus(); } });
+  }
+
   async function load() {
     const page = document.getElementById("studyPage");
     const status = document.getElementById("studyStatus");
@@ -118,13 +134,21 @@
     const removeHref = contact
       ? `mailto:${contact}?subject=${encodeURIComponent(`Removal request: ${study.title || "Index entry"}`)}`
       : "";
+    // Optional research the admin pasted in. The text is always in the page;
+    // the "more" button only shows or hides it, so it is readable without a click.
+    const insights = isEntry ? String(study.tracyInsights || "").trim() : "";
     const entryExtras = isEntry ? `
         <footer class="sae">
           <div class="sae__row">
             ${goHref ? `<a class="sae__ig" href="${esc(goHref)}" target="_blank" rel="noopener">@${esc(handle)} <span>on Instagram ↗</span></a>` : ""}
             ${postHref ? `<a class="sae__ig" href="${esc(postHref)}" target="_blank" rel="noopener"><span>View the post ↗</span></a>` : ""}
             ${credit ? `<p class="sae__credit">Images: ${esc(credit)}</p>` : ""}
+            ${insights ? `<button type="button" class="sae__more" id="saeMore" aria-expanded="false" aria-controls="saeInsights">more</button>` : ""}
           </div>
+          ${insights ? `<div class="sae__insights" id="saeInsights" role="region" aria-label="More about ${esc(study.title || "this entry")}" hidden>
+            <p class="sae__insights-text">${esc(insights)}</p>
+            <button type="button" class="sae__more sae__more--close" id="saeLess">close</button>
+          </div>` : ""}
           <div class="sae__join">
             <p class="sae__join-title">Market Notes by email</p>
             <p class="sae__join-sub">Short notes on what is moving in fashion and retail.</p>
@@ -154,6 +178,7 @@
         ${related.length ? `<div class="study-article__related">${related.join("")}</div>` : ""}
       </article>`;
     bindLightbox(page.querySelector("#studyGrid"), images, captions);
+    bindInsights(page);
     const slot = page.querySelector("[data-poda-subscribe]");
     if (slot && window.PodaSubscribe && typeof window.PodaSubscribe.mount === "function") {
       // Take the attribute off so the page's own auto-mount does not add a second form.

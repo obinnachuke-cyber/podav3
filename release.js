@@ -718,6 +718,8 @@
           ${indexFields}
           <div class="field field--full"><label for="relSetFraming">${m.index ? "Why poda picked this" : "Framing (one sentence)"}</label>
             <textarea id="relSetFraming" rows="2">${esc(s.framing)}</textarea></div>
+          ${m.index ? `<div class="field field--full"><label for="relSetInsights">Tracy insights</label>
+            <textarea id="relSetInsights" rows="8" placeholder="Paste the research you have reviewed. Optional. Shown on the entry page behind a small “more” link, and readable by Magic.">${esc(s.tracyInsights || "")}</textarea></div>` : ""}
           <div class="field"><label for="relSetStatus">Status</label>
             <select id="relSetStatus"><option value="draft"${s.status !== "published" ? " selected" : ""}>Draft — private</option>
               <option value="published"${s.status === "published" ? " selected" : ""}>Published</option></select></div>
@@ -749,6 +751,7 @@
       const ig = val("relSetInstagram"); if (ig !== null) s.instagram = ig;
       const post = val("relSetPost"); if (post !== null) s.sourceUrl = post;
       const credit = val("relSetCredit"); if (credit !== null) s.credit = credit;
+      const insights = val("relSetInsights"); if (insights !== null) s.tracyInsights = insights;
       const folder = val("relSetFolder"); if (folder !== null) s.relatedDropId = folder;
     }
     document.querySelectorAll("[data-rel-caption]").forEach(el => {
@@ -817,6 +820,10 @@
       if (s.status === "published" && !(s.images || []).length) { modalError("Add at least one image before publishing."); return; }
       s.credit = String(s.credit || "").trim();
       s.framing = String(s.framing || "").trim();
+      // Keep the line breaks as pasted; drop only the blank ends. An empty
+      // field removes the key so an entry without insights stays unchanged.
+      const insights = String(s.tracyInsights || "").replace(/\r\n?/g, "\n").trim();
+      if (insights) s.tracyInsights = insights; else delete s.tracyInsights;
     }
     if (!s.id) s.id = genId("study");
     if (index) {
