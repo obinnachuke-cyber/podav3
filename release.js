@@ -887,6 +887,29 @@
         </div>`;
     };
 
+    // Older visual studies that are not Instagram entries. They have no row
+    // above, and the release screens can only detach them, so this is the one
+    // place to delete them for good.
+    const others = studies.filter(s => !s.kind);
+    const otherRow = s => `
+        <div class="rel-row">
+          <div class="rel-row__main">
+            <p class="rel-row__title">${esc(s.title || "Untitled")}</p>
+            <p class="rel-row__meta">${chip(s.status === "published" ? "Published" : "Draft", s.status === "published")}
+              ${(s.images || []).length} image${(s.images || []).length === 1 ? "" : "s"}${s.date ? ` · ${esc(s.date)}` : ""}</p>
+          </div>
+          <div class="rel-actions">
+            <button type="button" class="btn" data-rel="index-delete" data-id="${esc(s.id)}">Delete</button>
+          </div>
+        </div>`;
+    const othersHTML = others.length ? `
+      <div class="section-bar section-bar--admin" style="margin-top:32px;">
+        <span class="section-bar__label">Index</span>
+        <span class="section-bar__title">Older visual studies</span>
+      </div>
+      <p class="rel-note">These are not Instagram entries. Delete removes one for good.</p>
+      ${others.map(otherRow).join("")}` : "";
+
     adminMain.innerHTML = `
       <div class="section-bar section-bar--admin">
         <span class="section-bar__label">Index</span>
@@ -895,7 +918,8 @@
       <p class="rel-note">Paste an Instagram post link or drop a photo, add one line, publish. A published entry has its own link. The Instagram button on the page is counted.</p>
       ${quickAddHTML()}
       ${clicks === null ? `<p class="rel-note">Click counts are off until you run migrations/20261114_index_clicks.sql in Supabase.</p>` : ""}
-      ${entries.length ? entries.map(row).join("") : `<p class="admin-empty">No entries yet.</p>`}`;
+      ${entries.length ? entries.map(row).join("") : `<p class="admin-empty">No entries yet.</p>`}
+      ${othersHTML}`;
     qaBind();
   }
 
@@ -911,7 +935,7 @@
   async function indexDelete(id) {
     const s = studyState.studies.find(x => x.id === id);
     if (!s) return;
-    if (!confirm(`Delete "${s.title || "this entry"}"? Its link will stop working.`)) return;
+    if (!confirm(`Delete "${s.title || "this entry"}" for good?${s.kind ? " Its link will stop working." : ""}`)) return;
     await D().deleteStudy(id);
     await renderIndex();
   }
