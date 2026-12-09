@@ -1936,14 +1936,15 @@ async function handleIgFetch(request, env) {
   const link = `https://www.instagram.com/${kind}/${match[2]}/`;
 
   let handle = "", caption = "";
-  let ogImage = "", embedImage = "";
+  const candidates = [];   // photo addresses to try, best first
   const why = [];          // what went wrong, so a failure can be explained
   try {
     // Link-preview readers are the one kind of visitor Instagram serves a
     // plain page to, so ask the way a preview does.
     const html = await fetchIgPage(link, "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uagent.php)");
     if (html) {
-      ogImage = metaContent(html, "og:image");
+      const og = metaContent(html, "og:image");
+      if (og) candidates.push(og); else why.push("the post page had no photo");
       const share = parseIgShare(metaContent(html, "og:description"), metaContent(html, "og:title"));
       handle = share.handle; caption = share.caption;
     } else {
@@ -1953,15 +1954,15 @@ async function handleIgFetch(request, env) {
     return json(502, { error: "Could not reach Instagram.", link });
   }
 
-  // The embed page shows the post's own first photo as posted. The preview
-  // image above is often a smaller, re-cropped thumbnail, and for a post with
-  // several photos it is not always the first, so the embed photo goes first.
-  try {
-    const embed = await fetchIgPage(`${link}embed/captioned/`, IG_BROWSER_UA);
-    if (embed) {
+  // The embed page is public too and names the account and the photo. It is
+  // read when the first page gave no photo, and again if its photo fails.
+  async function readEmbed() {
+    try {
+      const embed = await fetchIgPage(`${link}embed/captioned/`, IG_BROWSER_UA);
+      if (!embed) { why.push("the embed page did not load"); return; }
       const img = embed.match(/class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]*src=["']([^"']+)["']/i)
         || embed.match(/<img[^>]+src=["']([^"']+)["'][^>]*class=["'][^"']*EmbeddedMediaImage/i);
-      if (img) embedImage = decodeEntities(img[1]); else why.push("the embed page had no photo");
+      if (img) candidates.push(decodeEntities(img[1])); else why.push("the embed page had no photo");
       if (!handle) {
         const user = embed.match(/class=["'][^"']*UsernameText[^"']*["'][^>]*>([A-Za-z0-9._]{1,30})</i);
         if (user) handle = user[1];
@@ -1970,18 +1971,17 @@ async function handleIgFetch(request, env) {
         const cap = embed.match(/class=["']Caption["'][^>]*>([\s\S]*?)<div class=["']CaptionComments/i);
         if (cap) caption = decodeEntities(cap[1].replace(/<a[^>]*class=["']CaptionUsername["'][\s\S]*?<\/a>/i, "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
       }
-    } else {
-      why.push("the embed page did not load");
-    }
-  } catch (e) { why.push("the embed page could not be read"); }
-  if (!ogImage && !embedImage) why.push("the post page had no photo");
+    } catch (e) { why.push("the embed page could not be read"); }
+  }
+  if (!candidates.length) await readEmbed();
 
-  const result = { link, handle: "", caption: "", image: "", mime: "", source: "", why: "" };
-  for (const [source, address] of [["embed", embedImage], ["preview", ogImage]]) {
-    if (!address) continue;
-    const got = await downloadIgImage(address);
-    if (got.data) { result.image = got.data; result.mime = got.mime; result.source = source; break; }
+  const result = { link, handle: "", caption: "", image: "", mime: "", why: "" };
+  let tried = 0, embedRead = !candidates.length;
+  while (!result.image && tried < candidates.length) {
+    const got = await downloadIgImage(candidates[tried++]);
+    if (got.data) { result.image = got.data; result.mime = got.mime; break; }
     why.push(got.why);
+    if (tried >= candidates.length && !embedRead) { embedRead = true; await readEmbed(); }
   }
   result.handle = IG_HANDLE_RE.test(handle) ? handle : "";
   result.caption = cleanText(caption, 280);
