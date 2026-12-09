@@ -38,7 +38,7 @@
       <a class="study-card${s.kind ? " study-card--entry" : ""}" href="${href}">
         <div class="study-card__image">${cover(s)}</div>
         <div class="study-card__meta">
-          <span class="study-card__num">${s.kind ? (s.kind === "reference" ? "Reference" : "Brand") : (s.studyNumber ? `Vol. ${esc(String(s.studyNumber).padStart(2, "0"))}` : "Visual Study")}${studyDate(s) ? ` · ${esc(studyDate(s))}` : ""}</span>
+          ${s.kind ? "" : `<span class="study-card__num">${s.studyNumber ? `Vol. ${esc(String(s.studyNumber).padStart(2, "0"))}` : "Visual Study"}${studyDate(s) ? ` · ${esc(studyDate(s))}` : ""}</span>`}
           <h2 class="study-card__title">${esc(s.kind ? entryTitle(s) : (s.title || "Untitled study"))}</h2>
           ${s.framing ? `<p class="study-card__framing">${esc(s.framing)}</p>` : ""}
         </div>
