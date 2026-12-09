@@ -3441,6 +3441,13 @@ button.card-link {
   .study-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
+/* The Index page shows six photos to a row on a computer. Phones and narrow
+   windows keep 2 or 3 so each photo stays large enough to see. Folder pages
+   share .study-grid and are not affected. */
+@media (min-width: 900px) {
+  #lookbookGrid.study-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+}
+
 .study-card { display: block; text-decoration: none; color: inherit; }
 .study-card__image {
   position: relative;
