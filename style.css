@@ -477,12 +477,14 @@ input {
 }
 
 /* —— Inbox (market-notes page) —— */
+/* A plain row: From and Subject side by side, lined up with the text of the
+   rows below (52px thumbnail + 14px gap = 66px), and Date at the right. They
+   used to share one grid column, so From was drawn on top of Subject. */
 .inbox-header {
-  display: grid;
-  grid-template-columns: 52px 1fr auto;
+  display: flex;
   gap: 0 14px;
   align-items: center;
-  padding: 8px 4px 8px 0;
+  padding: 8px 4px 8px 66px;
   border-bottom: 1px solid var(--border);
   font-size: 9px;
   font-weight: 700;
@@ -491,8 +493,7 @@ input {
   color: var(--text-faint);
 }
 
-.inbox-header__from   { padding-left: 66px; }
-.inbox-header__date   { text-align: right; white-space: nowrap; }
+.inbox-header__date   { margin-left: auto; text-align: right; white-space: nowrap; }
 
 .inbox-list {
   display: flex;
