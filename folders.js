@@ -1191,8 +1191,7 @@
         <article class="folder-page shop-page">
           <a class="folder-page__back" href="index.html">← Home</a>
           <header class="shop-head">
-            <p class="folder-head__no">SHOP</p>
-            <h1 class="folder-head__title">Shop</h1>
+            <h1 class="visually-hidden-input">Shop</h1>
             <p class="folder-head__standfirst">${last ? "Between drops." : "The first drop is on its way."}</p>
           </header>
           ${next}
