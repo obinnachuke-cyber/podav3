@@ -922,7 +922,7 @@
       <a class="study-card study-card--entry" href="${href}">
         <div class="study-card__image">${url
           ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" />`
-          : `<div class="image-placeholder">poda</div>`}${e.isNew ? `<em class="ff-ixnew">NEW</em>` : ""}</div>
+          : `<div class="image-placeholder">poda</div>`}</div>
         <div class="study-card__meta">
           <h3 class="study-card__title">${esc(name)}</h3>
           ${s.framing ? `<p class="study-card__framing">${esc(s.framing)}</p>` : ""}
