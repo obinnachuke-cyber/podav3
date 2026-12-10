@@ -98,3 +98,27 @@ body.hiw-page { background: var(--bg-box); }
   .hiw-screen.is-in { animation: none; }
   .hiw .apply-choice { transition: none; }
 }
+
+/* Agent profiles below the seller walkthrough. */
+.agent-office { width: min(100%, 1080px); margin: 0 auto 72px; padding: 0 16px; scroll-margin-top: 90px; }
+.agent-office__header { padding: 22px 0; border-top: 2px solid #244cff; }
+.agent-office__header h2 { margin: 0 0 8px; font-size: clamp(1.65rem, 4vw, 2.5rem); }
+.agent-office__header p { margin: 0; max-width: 60ch; line-height: 1.6; }
+.agent-office__grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); align-items: start; gap: 12px; }
+.agent-office__desk { background: #fff; color: #151515; border: 1px solid #b8b8b8; min-width: 0; }
+.agent-office__desk summary { position: relative; display: block; list-style: none; cursor: pointer; }
+.agent-office__desk summary::-webkit-details-marker { display: none; }
+.agent-office__desk summary:focus-visible { outline: 3px solid #244cff; outline-offset: 2px; }
+.agent-office__art { display: block; position: relative; aspect-ratio: 1; overflow: hidden; background: #8b8771; }
+.agent-office__art img { position: absolute; width: 200%; height: 200%; max-width: none; top: 0; left: 0; }
+#agent-tracy img, #agent-tuck img { left: -100%; }
+#agent-magic img, #agent-tuck img { top: -100%; }
+.agent-office__name { display: grid; gap: 4px; position: relative; padding: 13px 34px 0 13px; }
+.agent-office__name::after { content: ""; position: absolute; right: 14px; top: 19px; border-right: 2px solid #244cff; border-bottom: 2px solid #244cff; width: 8px; height: 8px; transform: rotate(45deg); }
+.agent-office__desk[open] .agent-office__name::after { transform: rotate(225deg); }
+.agent-office__name strong { font-size: 1.15rem; }
+.agent-office__name > span { font-size: .8rem; font-weight: 700; }
+.agent-office__description { display: block; font-size: .9rem; line-height: 1.45; padding: 8px 13px 15px; }
+.agent-office__detail { margin: 0; padding: 13px; border-top: 1px solid #ddd; line-height: 1.5; font-size: .88rem; }
+@media (max-width: 850px) { .agent-office__grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 480px) { .agent-office__grid { grid-template-columns: minmax(0,1fr); } }
