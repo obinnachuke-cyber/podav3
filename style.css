@@ -4647,3 +4647,18 @@ html.pd-lock { overflow: hidden; }
 .lb__nav { top: 50%; transform: translateY(-50%); }
 .lb__nav--prev { left: 4px; }
 .lb__nav--next { right: 4px; }
+
+/* Shop between drops: a blank grey page and one square card in the middle,
+   like the How it works card. */
+body.shop-empty-page { background: var(--bg-box); }
+.shop-empty { display: grid; place-items: center; min-height: calc(100vh - 260px); padding: 56px 0 72px; }
+.shop-empty__card { width: min(92vw, 520px); margin-top: 30px; }
+.shop-empty__tab { text-transform: none; font-size: 17px; letter-spacing: 0.04em; }
+.shop-empty__body {
+  display: flex; flex-direction: column; justify-content: center;
+  aspect-ratio: 1 / 1; min-height: 0;
+  padding: clamp(22px, 6vw, 44px); background: var(--bg);
+}
+.shop-empty__line { margin: 0 0 12px; font-family: var(--font-serif); font-weight: 400; font-size: clamp(26px, 6.4vw, 36px); line-height: 1.15; }
+.shop-empty__sub { margin: 0 0 28px; font-family: var(--font); font-size: 13px; line-height: 1.8; letter-spacing: 0.02em; color: var(--text-dim); }
+.shop-empty__signup .subscribe-form { max-width: none; }

@@ -1272,45 +1272,26 @@
         </p>`;
     }
 
-    // The most recent drop that has since closed or been replaced, or null.
-    function lastDrop(folders) {
-      const past = (folders || []).filter(isPast).sort((a, b) => (dropMoment(b) || 0) - (dropMoment(a) || 0));
-      return past[0] || null;
-    }
-
-    // Nothing is live. Say where things stand, what is next and how to hear
-    // about it, instead of a heading with one line under it.
-    function emptyShopHTML(upcoming, last) {
-      const next = upcoming
-        ? upcomingNotice(upcoming)
-        : `<p class="shop-next"><span class="folder-locked__label">Next drop</span> No date set yet.</p>`;
-      const previous = last ? `
-        <p class="shop-next">
-          <span class="folder-locked__label">Last drop</span>
-          ${esc(folderName(last))} — ${esc(last.title)}
-          · <a class="product-link" href="folder.html?id=${encodeURIComponent(last.id)}">See the folder →</a>
-        </p>` : "";
+    // Nothing is live: a blank page with one square card in the middle, laid
+    // out like the How it works card, and a slot for the notification list.
+    function emptyShopHTML() {
       return `
-        <article class="folder-page shop-page">
-          <a class="folder-page__back" href="index.html">← Home</a>
-          <header class="shop-head">
-            <h1 class="visually-hidden-input">Shop</h1>
-            <p class="folder-head__standfirst">${last ? "Between drops." : "The first drop is on its way."}</p>
-          </header>
-          ${next}
-          ${previous}
-          <section class="shop-signup" aria-label="Get the Market Note by email">
-            <p class="folder-locked__label">Get the Market Note by email</p>
-            <div data-shop-signup></div>
-          </section>
-          <p class="shop-sell">Have something for the next drop? <a class="product-link" href="sell.html#apply">Apply to sell →</a></p>
-          <p class="shop-footer"><a class="product-link" href="archive.html">Past releases →</a></p>
+        <article class="shop-empty">
+          <div class="apply-card shop-empty__card">
+            <span class="apply-tab shop-empty__tab" aria-hidden="true">poda</span>
+            <div class="apply-card__body shop-empty__body">
+              <h1 class="shop-empty__line">we’re between drops.</h1>
+              <p class="shop-empty__sub">come back soon for new items.</p>
+              <div class="shop-empty__signup" data-shop-signup></div>
+            </div>
+          </div>
         </article>`;
     }
 
     function render(shop, upcoming, content, folders) {
+      document.body.classList.toggle("shop-empty-page", !shop);
       if (!shop) {
-        mount.innerHTML = emptyShopHTML(upcoming, lastDrop(folders));
+        mount.innerHTML = emptyShopHTML();
         const signup = mount.querySelector("[data-shop-signup]");
         if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "shop-empty", compact: true });
         return;
