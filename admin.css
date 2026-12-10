@@ -160,6 +160,16 @@
 .rel-row__title { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .rel-row__meta { margin: 2px 0 0; font-size: 11px; color: var(--text-dim); }
 .rel-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Index: tick entries, then move them into a folder in one go. */
+.rel-pick { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; margin: -6px 0 -6px -8px; cursor: pointer; }
+.rel-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent, #244CFF); cursor: pointer; }
+.idx-bulk { position: sticky; top: 0; z-index: 4; display: grid; gap: 8px; margin: 14px 0 6px; padding: 10px 12px; background: var(--bg, #fff); border: 1px solid var(--border-light, rgba(21,21,26,.26)); }
+.idx-bulk__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.idx-bulk__row .btn { min-height: 36px; }
+.idx-bulk__row select { flex: 1 1 240px; min-height: 36px; min-width: 0; font-size: 16px; }
+.idx-bulk__count { margin-left: auto; font-size: 12px; color: var(--text-dim); }
+.idx-bulk__note { margin: 0; }
+.idx-bulk__note:empty { display: none; }
 .rel-actions .btn { min-height: 36px; }
 .rel-menu { position: relative; display: inline-block; }
 .rel-menu__list {

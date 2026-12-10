@@ -856,6 +856,8 @@
     try { clicks = await A().getIndexClicks(); } catch (e) { clicks = null; }
 
     const entries = studies.filter(s => s.kind).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    // Keep only selections that still exist. Entries are listed newest first.
+    R.indexSel = new Set([...R.indexSel].filter(id => entries.some(s => s.id === id)));
     const folderOf = id => { const r = releases.find(x => x.id === id); return r ? `${releaseLabel(r)}` : ""; };
 
     const row = s => {
@@ -864,6 +866,7 @@
       const n = clicks ? (clicks[s.id] || 0) : null;
       return `
         <div class="rel-row">
+          <label class="rel-pick"><input type="checkbox" data-rel="index-pick" data-id="${esc(s.id)}" aria-label="Select ${esc(s.title || "this entry")}"${R.indexSel.has(s.id) ? " checked" : ""} /></label>
           <div class="rel-row__main">
             <p class="rel-row__title">${esc(s.title || "Untitled")}</p>
             <p class="rel-row__meta">
@@ -916,9 +919,104 @@
       <p class="rel-note">Paste an Instagram post link or drop a photo, add one line, publish. A published entry has its own link. The Instagram button on the page is counted.</p>
       ${quickAddHTML()}
       ${clicks === null ? `<p class="rel-note">Click counts are off until you run migrations/20261114_index_clicks.sql in Supabase.</p>` : ""}
+      ${entries.length ? bulkBarHTML(releases) : ""}
       ${entries.length ? entries.map(row).join("") : `<p class="admin-empty">No entries yet.</p>`}
       ${othersHTML}`;
     qaBind();
+    indexSelUpdate();
+  }
+
+  /* —— Select many entries and put them in a folder at once —— */
+  R.indexSel = new Set();
+  R.indexLast = "";
+  R.indexNote = "";
+
+  function bulkBarHTML(releases) {
+    const note = R.indexNote;
+    R.indexNote = "";
+    return `
+      <section class="idx-bulk" id="idxBulk" aria-label="Move entries to a folder">
+        <div class="idx-bulk__row">
+          <button type="button" class="btn" data-rel="index-sel" data-mode="all">Select all</button>
+          <button type="button" class="btn" data-rel="index-sel" data-mode="unfiled">Select not in a folder</button>
+          <button type="button" class="btn" data-rel="index-sel" data-mode="none">Clear</button>
+          <span class="idx-bulk__count" id="idxCount" role="status" aria-live="polite">0 selected</span>
+        </div>
+        <div class="idx-bulk__row">
+          <select id="idxFolder" aria-label="Folder for the selected entries">
+            <option value="">Choose a folder…</option>
+            <option value="__none">None, stands on its own</option>
+            ${releases.map(r => `<option value="${esc(r.id)}">${esc(releaseLabel(r))} — ${esc(r.title || "Untitled")}</option>`).join("")}
+          </select>
+          <button type="button" class="btn btn--primary" id="idxApply" data-rel="index-bulk" disabled>Move selected</button>
+        </div>
+        <p class="rel-note idx-bulk__note" id="idxNote" role="status">${esc(note)}</p>
+      </section>`;
+  }
+
+  // Redraw the count and the Move button, and tick the right boxes.
+  function indexSelUpdate() {
+    const count = document.getElementById("idxCount");
+    if (!count) return;
+    document.querySelectorAll('[data-rel="index-pick"]').forEach(box => { box.checked = R.indexSel.has(box.dataset.id); });
+    const n = R.indexSel.size;
+    count.textContent = `${n} selected`;
+    const folder = (document.getElementById("idxFolder") || {}).value;
+    const apply = document.getElementById("idxApply");
+    if (!apply) return;
+    apply.disabled = !(n && folder);
+    apply.textContent = !n ? "Move selected" : !folder ? `${n} selected: pick a folder` : folder === "__none" ? `Take ${n} out of their folders` : `Move ${n} to this folder`;
+  }
+
+  // A click on a box. Shift-click picks everything between it and the last box clicked.
+  function indexPick(box, e) {
+    const ids = [...document.querySelectorAll('[data-rel="index-pick"]')].map(b => b.dataset.id);
+    const id = box.dataset.id;
+    if (e.shiftKey && R.indexLast && ids.includes(R.indexLast)) {
+      const a = ids.indexOf(R.indexLast), b = ids.indexOf(id);
+      ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => (box.checked ? R.indexSel.add(x) : R.indexSel.delete(x)));
+    } else {
+      box.checked ? R.indexSel.add(id) : R.indexSel.delete(id);
+    }
+    R.indexLast = id;
+    indexSelUpdate();
+  }
+
+  function indexSelect(mode) {
+    R.indexSel = new Set();
+    if (mode !== "none") {
+      studyState.studies.filter(s => s.kind && (mode === "all" || !s.relatedDropId)).forEach(s => R.indexSel.add(s.id));
+    }
+    R.indexLast = "";
+    indexSelUpdate();
+  }
+
+  async function indexBulkAttach() {
+    const choice = (document.getElementById("idxFolder") || {}).value;
+    const picked = studyState.studies.filter(s => R.indexSel.has(s.id));
+    if (!choice || !picked.length) return;
+    const folder = choice === "__none" ? "" : choice;
+    const release = (R.indexReleases || []).find(r => r.id === folder);
+    const where = folder ? `${release ? releaseLabel(release) : "the folder"}` : "no folder";
+    const apply = document.getElementById("idxApply");
+    const note = document.getElementById("idxNote");
+    let done = 0;
+    try {
+      for (const s of picked) {
+        if (apply) { apply.disabled = true; apply.textContent = `Saving ${done + 1} of ${picked.length}…`; }
+        s.relatedDropId = folder;
+        await D().upsertStudy(s);
+        done++;
+      }
+    } catch (err) {
+      // Stop at the first failure and say how far it got. Saved entries stay saved.
+      if (note) note.textContent = `Stopped after ${done} of ${picked.length}: ${err.message || "could not save"}. The ones before it are saved.`;
+      indexSelUpdate();
+      return;
+    }
+    R.indexSel = new Set();
+    R.indexNote = `${done} entr${done === 1 ? "y" : "ies"} now in ${where}.`;
+    await renderIndex();
   }
 
   async function indexToggle(id) {
@@ -2010,6 +2108,9 @@
         case "qa-fetch": R.qa.link = (document.getElementById("qaLink") || {}).value || ""; await qaFetchPost(); break;
         case "qa-save": await qaSave(el.dataset.status); break;
         case "qa-remove": R.qa.images.splice(Number(el.dataset.i), 1); qaPaint(); break;
+        case "index-pick": indexPick(el, e); break;
+        case "index-sel": indexSelect(el.dataset.mode); break;
+        case "index-bulk": await indexBulkAttach(); break;
         case "index-edit": openSetModal(id); break;
         case "index-toggle": await indexToggle(id); break;
         case "index-delete": await indexDelete(id); break;
@@ -2086,6 +2187,7 @@
   }
 
   async function onChange(e) {
+    if (e.target && e.target.id === "idxFolder") { indexSelUpdate(); return; }
     const f = e.target.closest("[data-rel-file]");
     if (!f || !f.files || !f.files.length) return;
     const kind = f.dataset.relFile;
