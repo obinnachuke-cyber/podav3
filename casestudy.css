@@ -162,7 +162,7 @@ html { scroll-behavior: smooth; }
   .cs-agents__art { display: none; }
   .cs-agents__list { grid-template-columns: 1fr 1fr; gap: 22px 12px; margin-top: 26px; }
   .cs-agent { padding-inline: 0; }
-  .cs-agent__crop { display: block; }
+  .cs-agent__crop { display: block; width: 60%; margin-inline: auto; }
   .cs-agent__name { font-size: 2rem; }
   .cs-caps { grid-template-columns: 1fr; }
   .cs-steps { gap: 6px; }
