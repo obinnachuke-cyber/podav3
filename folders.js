@@ -840,6 +840,102 @@
       </article>`;
   }
 
+  /* —— Building page: Index entries laid out like the Index page, grouped by
+     day, week or month. The unit is whichever puts the most entries per group
+     near four, so a busy week reads by the day and a slow quarter by the month. —— */
+  const IX_TARGET = 4;
+  const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+  // Date-only strings are read from their parts so no timezone slips them a day.
+  function ixDate(s) {
+    const raw = s.date || s.createdAt || "";
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(raw));
+    const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(raw);
+    return Number.isNaN(d.getTime()) ? new Date(0) : d;
+  }
+
+  const IX_UNITS = {
+    day: d => new Date(d.getFullYear(), d.getMonth(), d.getDate()),
+    // Weeks start on Monday.
+    week: d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)),
+    month: d => new Date(d.getFullYear(), d.getMonth(), 1)
+  };
+
+  function ixGroups(entries) {
+    if (!entries.length) return [];
+    const dated = entries.map(e => ({ e, d: ixDate(e.study) }));
+    let best = null;
+    ["day", "week", "month"].forEach(unit => {
+      const keys = new Set(dated.map(x => IX_UNITS[unit](x.d).getTime()));
+      const gap = Math.abs(entries.length / keys.size - IX_TARGET);
+      if (!best || gap < best.gap) best = { unit, gap };   // a tie keeps the finer unit
+    });
+    const map = new Map();
+    dated.forEach(x => {
+      const start = IX_UNITS[best.unit](x.d);
+      const k = start.getTime();
+      if (!map.has(k)) map.set(k, { start, unit: best.unit, items: [] });
+      map.get(k).items.push(x.e);
+    });
+    return [...map.values()].sort((a, b) => b.start - a.start);
+  }
+
+  function ixMarker(g) {
+    const d = g.start, thisYear = new Date().getFullYear();
+    const year = d.getFullYear() !== thisYear ? String(d.getFullYear()) : "";
+    if (g.unit === "month") return `<b>${MONTHS[d.getMonth()]}</b><small>${d.getFullYear()}</small>`;
+    const top = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+    return g.unit === "week"
+      ? `<b>${top}</b><small>${year ? "Week of " + year : "Week of"}</small>`
+      : `<b>${top}</b><small>${year || WEEKDAYS[d.getDay()]}</small>`;
+  }
+
+  // One tile: the same picture crop and small caption as an Index page entry.
+  function ixTile(e) {
+    const s = e.study;
+    const url = s.coverImage || (Array.isArray(s.images) && s.images.filter(Boolean)[0]) || "";
+    const href = s.kind && s.slug ? `/index/${encodeURIComponent(s.slug)}` : `study.html?id=${encodeURIComponent(s.id)}`;
+    const handle = String(s.instagram || "").replace(/^@+/, "");
+    const title = String(s.title || "").trim().replace(/^@+/, "");
+    const name = handle && (!title || title.toLowerCase() === handle.toLowerCase()) ? "@" + handle : (s.title || "Untitled");
+    return `
+      <a class="study-card study-card--entry" href="${href}">
+        <div class="study-card__image">${url
+          ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" />`
+          : `<div class="image-placeholder">poda</div>`}${e.isNew ? `<em class="ff-ixnew">NEW</em>` : ""}</div>
+        <div class="study-card__meta">
+          <h3 class="study-card__title">${esc(name)}</h3>
+          ${s.framing ? `<p class="study-card__framing">${esc(s.framing)}</p>` : ""}
+        </div>
+      </a>`;
+  }
+
+  function ixGroupHTML(g) {
+    return `
+      <section class="ff-entry ff-ixg" data-type="lookbook">
+        <div class="ff-ixg__mk">${ixMarker(g)}</div>
+        <div class="ff-ixg__grid">${g.items.map(ixTile).join("")}</div>
+      </section>`;
+  }
+
+  function buildingFeedHTML(entries) {
+    const filters = [["all", "All"], ["lookbook", "Index"], ["notes", "Notes"], ["updates", "Updates"]];
+    const ix = entries.filter(e => e.study);
+    const rest = entries.filter(e => !e.study);
+    return `
+      <div class="ff-feed" data-feed>
+        <div class="ff-filters" role="group" aria-label="Filter the feed">
+          ${filters.map(([key, label], i) =>
+            `<button type="button" data-f="${key}" aria-pressed="${i === 0}"${i === 0 ? ' class="on"' : ""}>${label}</button>`).join("")}
+          <span class="ff-order">Newest ↓</span>
+        </div>
+        ${ix.length ? `<div class="ff-ix">${ixGroups(ix).map(ixGroupHTML).join("")}</div>` : ""}
+        ${rest.length ? `<div class="ff-rail">${rest.map(feedEntryHTML).join("")}</div>` : ""}
+        <p class="ff-empty"${entries.length ? " hidden" : ""}>Nothing posted yet. Updates, notes and images appear here as they are published.</p>
+      </div>`;
+  }
+
   function feedHTML(entries) {
     const filters = [["all", "All"], ["notes", "Notes"], ["lookbook", "Index"], ["updates", "Updates"]];
     return `
@@ -954,21 +1050,18 @@
     });
   }
 
-  // "03 days 14 hrs ..." until the drop, by the server's clock.
-  function countdownHTML(folder) {
-    if (!folder.publish_at) {
-      return `
-        <div class="ff-cd">
-          <span class="ff-cd__lb">THE DROP</span>
-          <p class="ff-cd__dt">The drop date hasn't been set yet.</p>
-        </div>`;
+  // A small timer for the top right of a building folder. Nothing at all
+  // until a drop date is set: the page is not the drop yet.
+  function timerHTML(folder, closed) {
+    if (closed) {
+      return `<div class="ff-timer"><span class="ff-timer__lb">Closed · the drop never opened</span></div>`;
     }
-    const cell = (unit, label) => `<span><b data-u="${unit}">00</b><small>${label}</small></span>`;
+    if (!folder.publish_at) return "";
+    const cell = (unit, label) => `<b data-u="${unit}">00</b>${label}`;
     return `
-      <div class="ff-cd" data-cd="${esc(folder.publish_at)}" role="timer" aria-label="Time until the drop opens">
-        <span class="ff-cd__lb">DROP OPENS IN</span>
-        <div class="ff-cd__n">${cell("d", "DAYS")}${cell("h", "HRS")}${cell("m", "MIN")}${cell("s", "SEC")}</div>
-        <p class="ff-cd__dt">${esc(fmtDrop(folder))}</p>
+      <div class="ff-timer" data-cd="${esc(folder.publish_at)}" role="timer" aria-label="Time until the drop opens">
+        <span class="ff-timer__lb">Drops ${esc(fmtDrop(folder))}</span>
+        <span class="ff-timer__n">${cell("d", "d")} ${cell("h", "h")} ${cell("m", "m")} ${cell("s", "s")}</span>
       </div>`;
   }
 
@@ -1088,30 +1181,16 @@
     const o = opts || {};
     const closed = folder.status === "archived";
     const entries = buildFeed(content, feedSeenMs(folder));
-    const rail = closed
-      ? `<div class="ff-cd">
-           <span class="ff-cd__lb">CLOSED</span>
-           <p class="ff-cd__dt">This release is closed. Its drop never opened.</p>
-         </div>`
-      : `${countdownHTML(folder)}
-         <div class="section-bar ff-brail__bar">
-           <span class="section-bar__label">01</span>
-           <span class="section-bar__title">The Drop</span>
-           <span class="ff-left">Locked</span>
-         </div>
-         <div class="ff-seals" aria-hidden="true"><div>poda</div><div>poda</div><div>poda</div><div>poda</div></div>`;
     return `
       <div class="ff-root" data-ff-root>
         <article class="folder-page ff-page ff-page--building">
           ${o.back || ""}
+          ${timerHTML(folder, closed)}
           ${folderHeadHTML(folder, closed ? "past" : "building", folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : "")}
-          <div class="ff-bgrid">
-            <aside class="ff-brail">${rail}</aside>
-            <section class="ff-bmain">
-              <div class="section-bar"><span class="section-bar__title">Feed</span></div>
-              ${feedHTML(entries)}
-            </section>
-          </div>
+          <section class="ff-bmain">
+            <div class="section-bar"><span class="section-bar__title">Feed</span></div>
+            ${buildingFeedHTML(entries)}
+          </section>
         </article>
       </div>`;
   }
@@ -1133,7 +1212,7 @@
     const root = mount.querySelector("[data-ff-root]");
     if (!name || !root) return;
     if (name === "drop") {
-      const drop = root.querySelector(".ff-drop, .ff-brail");
+      const drop = root.querySelector(".ff-drop");
       if (drop) drop.scrollIntoView();
       return;
     }
