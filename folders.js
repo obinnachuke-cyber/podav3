@@ -411,6 +411,21 @@
     return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
+  // An Index tile or the line above the grid: a mail to poda about an item that
+  // is not poda's own. Without an address it falls back to Instagram.
+  function indexInquiryHref(folder, study) {
+    const email = window.PODA_CONTACT_EMAIL || "";
+    if (!email) return `https://instagram.com/${window.PODA_INSTAGRAM || "podacapital"}`;
+    const handle = study ? String(study.instagram || "").replace(/^@+/, "") : "";
+    const name = study ? (handle ? "@" + handle : (study.title || "an item")) : "";
+    const link = study && study.kind && study.slug ? `${window.location.origin}/index/${encodeURIComponent(study.slug)}` : "";
+    const subject = `poda — ${folderName(folder)} Index${name ? ": " + name : ""}`;
+    const body = study
+      ? `Hi poda,\n\nI saw this in the Index for ${folderName(folder)}:\n• ${name}\n${link ? "• " + link + "\n" : ""}\nCan you tell me more, or help me find it?\n\nThanks!`
+      : `Hi poda,\n\nI have a question about ${folderName(folder)} and its Index.\n\nThanks!`;
+    return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
   // The pieces on the page, by product id, so a click on a card can open its
   // detail view. Filled in as the cards are drawn.
   const PIECES = new Map();
@@ -911,7 +926,7 @@
   }
 
   // One tile: the same picture crop and small caption as an Index page entry.
-  function ixTile(e) {
+  function ixTile(e, folder) {
     const s = e.study;
     const url = s.coverImage || (Array.isArray(s.images) && s.images.filter(Boolean)[0]) || "";
     const href = s.kind && s.slug ? `/index/${encodeURIComponent(s.slug)}` : `study.html?id=${encodeURIComponent(s.id)}`;
@@ -919,26 +934,29 @@
     const title = String(s.title || "").trim().replace(/^@+/, "");
     const name = handle && (!title || title.toLowerCase() === handle.toLowerCase()) ? "@" + handle : (s.title || "Untitled");
     return `
-      <a class="study-card study-card--entry" href="${href}">
-        <div class="study-card__image">${url
-          ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" />`
-          : `<div class="image-placeholder">poda</div>`}</div>
-        <div class="study-card__meta">
-          <h3 class="study-card__title">${esc(name)}</h3>
-          ${s.framing ? `<p class="study-card__framing">${esc(s.framing)}</p>` : ""}
-        </div>
-      </a>`;
+      <div class="ff-ixc">
+        <a class="study-card study-card--entry" href="${href}">
+          <div class="study-card__image">${url
+            ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" />`
+            : `<div class="image-placeholder">poda</div>`}</div>
+          <div class="study-card__meta">
+            <h3 class="study-card__title">${esc(name)}</h3>
+            ${s.framing ? `<p class="study-card__framing">${esc(s.framing)}</p>` : ""}
+          </div>
+        </a>
+        <a class="ff-inq" href="${esc(indexInquiryHref(folder, s))}">Inquire →</a>
+      </div>`;
   }
 
-  function ixGroupHTML(g) {
+  function ixGroupHTML(g, folder) {
     return `
       <section class="ff-entry ff-ixg" data-type="lookbook">
         <div class="ff-ixg__mk">${ixMarker(g)}</div>
-        <div class="ff-ixg__grid">${g.items.map(ixTile).join("")}</div>
+        <div class="ff-ixg__grid">${g.items.map(i => ixTile(i, folder)).join("")}</div>
       </section>`;
   }
 
-  function buildingFeedHTML(entries) {
+  function buildingFeedHTML(entries, folder) {
     const filters = [["all", "All"], ["lookbook", "Index"], ["notes", "Notes"], ["updates", "Updates"]];
     const ix = entries.filter(e => e.study);
     const rest = entries.filter(e => !e.study);
@@ -949,7 +967,7 @@
             `<button type="button" data-f="${key}" aria-pressed="${i === 0}"${i === 0 ? ' class="on"' : ""}>${label}</button>`).join("")}
           <span class="ff-order">Newest ↓</span>
         </div>
-        ${ix.length ? `<div class="ff-ix">${ixGroups(ix).map(ixGroupHTML).join("")}</div>` : ""}
+        ${ix.length ? `<div class="ff-ix">${ixGroups(ix).map(g => ixGroupHTML(g, folder)).join("")}</div>` : ""}
         ${rest.length ? `<div class="ff-rail">${rest.map(feedEntryHTML).join("")}</div>` : ""}
         <p class="ff-empty"${entries.length ? " hidden" : ""}>Nothing posted yet. Updates, notes and images appear here as they are published.</p>
       </div>`;
@@ -1212,9 +1230,13 @@
             </div>
             ${folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : ""}
           </header>
-          ${closed ? "" : `<p class="ff-soon"><b>Drop soon</b> Pieces for sale open here on drop day. Everything below is the Index: references, not for sale.</p>`}
+          ${closed ? "" : `
+          <div class="ff-soon">
+            <p class="ff-soon__t"><b>Drop soon</b> Pieces for sale open here on drop day. <strong>Index: items that we think reflect poda, not for sale.</strong> <a class="ff-inq" href="${esc(indexInquiryHref(folder, null))}">Inquire →</a></p>
+            <div class="ff-soon__su"><span>Sign up to hear about the next drop &amp; updates</span><div data-ff-signup></div></div>
+          </div>`}
           <section class="ff-bmain">
-            ${buildingFeedHTML(entries)}
+            ${buildingFeedHTML(entries, folder)}
           </section>
         </article>
       </div>`;
@@ -1222,6 +1244,8 @@
 
   function mountBuilding(mount, folder, content, skew, opts) {
     mount.innerHTML = buildingFolderHTML(folder, content, opts);
+    const signup = mount.querySelector("[data-ff-signup]");
+    if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "folder-" + folder.id, compact: true });
     bindFeedUI(mount);
     startCountdown(mount, skew);
     markSeen(folder.id);
