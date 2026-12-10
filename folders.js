@@ -1186,9 +1186,14 @@
         <article class="folder-page ff-page ff-page--building">
           ${o.back || ""}
           ${timerHTML(folder, closed)}
-          ${folderHeadHTML(folder, closed ? "past" : "building", folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : "")}
+          <header class="ff-head ff-head--b">
+            <div class="ff-head__row">
+              <h1 class="ff-btitle">${esc(folder.title)}</h1>
+              <span class="ff-state ff-state--${closed ? "past" : "building"}">${closed ? STATE_LABELS.past : STATE_LABELS.building}</span>
+            </div>
+            ${folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : ""}
+          </header>
           <section class="ff-bmain">
-            <div class="section-bar"><span class="section-bar__title">Feed</span></div>
             ${buildingFeedHTML(entries)}
           </section>
         </article>
