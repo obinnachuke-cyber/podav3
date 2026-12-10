@@ -1207,7 +1207,7 @@
           ${timerHTML(folder, closed)}
           <header class="ff-head ff-head--b">
             <div class="ff-head__row">
-              <h1 class="ff-btitle">${esc(folder.title)}</h1>
+              <h1 class="ff-tab ff-tab--title">${esc(folder.title)}</h1>
               <span class="ff-state ff-state--${closed ? "past" : "building"}">${closed ? STATE_LABELS.past : STATE_LABELS.building}</span>
             </div>
             ${folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : ""}
