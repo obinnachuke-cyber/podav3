@@ -88,6 +88,11 @@ const INCLUDE = [
   "assets/folders/poda-folder.svg",
   "assets/folders/poda-folder-unread.svg",
   "assets/folders/poda-notification-badge.svg",
+  "assets/agents/agents-row.webp", // /build: the four-figure illustration, desktop
+  "assets/agents/agent-questlove.webp", // /build: one crop per figure, for phones
+  "assets/agents/agent-tracy.webp",
+  "assets/agents/agent-magic.webp",
+  "assets/agents/agent-tuck.webp",
   "apple-touch-icon.png",
   "icon-192.png",
   "icon-512.png",

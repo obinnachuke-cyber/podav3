@@ -24,6 +24,7 @@
   <meta name="twitter:image" content="https://podapodapoda.co/icon-512.png" />
 
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mansalva&display=swap" />
   <link rel="stylesheet" href="casestudy.css" />
 </head>
 <body class="cs-body">
@@ -211,34 +212,47 @@
       </div>
     </section>
 
-    <!-- 3b. THE AGENTS. Edit the tags and the "Standing as of" date as each agent changes. -->
-    <section class="cs-section cs-section--tint" aria-labelledby="agentsTitle">
+    <!-- 3b. HOW I RUN PODA. One illustration, four details elements. The text is real
+         and in the page whether a dropdown is open or not. -->
+    <section class="cs-section cs-agents" id="agents" aria-labelledby="agentsTitle">
       <div class="cs-wrap">
-        <h2 class="cs-h2" id="agentsTitle">The agents behind the growth.</h2>
-        <p class="cs-sub">I run poda as creative director. Four agents do the legwork and one queue shows what needs me. Today each agent is a Claude brief and an admin tab: I copy the brief in, paste the answer back and approve it. None runs on its own yet.</p>
-        <ul class="cs-caps">
-          <li class="cs-cap">
-            <div class="cs-cap__top"><span class="cs-label">01 / Growth</span><span class="cs-tag cs-tag--partial">Partial</span></div>
-            <p>Takes the content I make and pairs it with a listing, an audience and a day. The tab shows subscribers by source and Index Instagram clicks, holds the post queue and records what each post did. It is built and tested with sample data. It has not run a real posting cycle yet.</p>
+        <h2 class="cs-h2" id="agentsTitle">How I run poda</h2>
+        <p class="cs-sub">I built four workflows around the store's research, seller pipeline, and content. Claude drafts where useful. I curate the selection and approve what goes out.</p>
+
+        <img class="cs-agents__art" src="assets/agents/agents-row.webp" width="1536" height="941" alt="Four illustrated figures in business-casual suits, talking: Questlove, Tracy, Magic and Tuck." loading="lazy" decoding="async" />
+
+        <ul class="cs-agents__list">
+          <li class="cs-agent">
+            <img class="cs-agent__crop" src="assets/agents/agent-questlove.webp" width="430" height="941" alt="" loading="lazy" decoding="async" />
+            <details>
+              <summary><span class="cs-agent__name">Questlove</span><span class="cs-agent__role">Seller sourcing</span><span class="cs-agent__chev" aria-hidden="true"></span></summary>
+              <p>I start with a shortlist of potential sellers and examples of their stock. Questlove drafts tailored outreach for leads I approve. I import those drafts into the Supabase-backed admin, where I track replies, follow-ups, and intake. I send the messages and decide which pieces to accept.</p>
+            </details>
           </li>
-          <li class="cs-cap">
-            <div class="cs-cap__top"><span class="cs-label">02 / Research</span><span class="cs-tag cs-tag--partial">Partial</span></div>
-            <p>Reads the brands and references in my Index and finds 20 to 30 similar accounts that could supply pieces, with a real post as evidence for each. I mark each one contact, reference only or pass, and the reasons shape the next batch. It is built and tested with sample data. It has not run on real accounts yet.</p>
+          <li class="cs-agent">
+            <img class="cs-agent__crop" src="assets/agents/agent-tracy.webp" width="430" height="941" alt="" loading="lazy" decoding="async" />
+            <details>
+              <summary><span class="cs-agent__name">Tracy</span><span class="cs-agent__role">Index research</span><span class="cs-agent__chev" aria-hidden="true"></span></summary>
+              <p>I give Tracy an Index entry and its source material. Tracy researches the store, brand, or piece and drafts a note explaining what stands out. I select the findings and add them to the entry's &ldquo;more&rdquo; panel. Those notes also give Magic context for future content briefs.</p>
+            </details>
           </li>
-          <li class="cs-cap">
-            <div class="cs-cap__top"><span class="cs-label">03 / Supply</span><span class="cs-tag cs-tag--partial">Partial</span></div>
-            <p>Tracks each supplier from approved to second batch, drafts the outreach and schedules follow-ups. The default message tells them they are part of the lookbook and points them to onboarding. I send every message myself. Seller accounts, invitations and piece review already sit behind it.</p>
+          <li class="cs-agent">
+            <img class="cs-agent__crop" src="assets/agents/agent-magic.webp" width="430" height="941" alt="" loading="lazy" decoding="async" />
+            <details>
+              <summary><span class="cs-agent__name">Magic</span><span class="cs-agent__role">Content planning</span><span class="cs-agent__chev" aria-hidden="true"></span></summary>
+              <p>Magic uses published Index entries, available pieces, and past post results to draft store highlights and product posts. When I include Tracy's notes in the brief, Magic can use that research in the draft. I import the structured output into the admin post queue, then choose the angle and approve what moves forward.</p>
+            </details>
           </li>
-          <li class="cs-cap">
-            <div class="cs-cap__top"><span class="cs-label">04 / Operations and reporting</span><span class="cs-tag cs-tag--partial">Partial</span></div>
-            <p>Tracks orders, flags paid orders that have not shipped and shows what each seller is owed. The reporting tab adds the supplier funnel and 30 day sales. I send seller payouts by hand. Automatic payouts are not built.</p>
-          </li>
-          <li class="cs-cap cs-cap--wide">
-            <div class="cs-cap__top"><span class="cs-label">05 / Approval queue</span><span class="cs-tag cs-tag--built">Built</span></div>
-            <p>One list of what needs me: candidates to triage, messages to send, follow-ups due, suppliers waiting on an answer, pieces to review, posts to approve and orders to ship. Each line opens the tab where I act on it.</p>
+          <li class="cs-agent">
+            <img class="cs-agent__crop" src="assets/agents/agent-tuck.webp" width="430" height="941" alt="" loading="lazy" decoding="async" />
+            <details>
+              <summary><span class="cs-agent__name">Tuck</span><span class="cs-agent__role">Publishing</span><span class="cs-agent__chev" aria-hidden="true"></span></summary>
+              <p>Tuck is my final check on approved copy, assets, and links. In the Market Note editor, edits to a live note save as a private revision until I publish them. Social drafts also pass through my review before I schedule them.</p>
+            </details>
           </li>
         </ul>
-        <p class="cs-note">Standing as of 30 November 2026. These cards change as the site does. Everything here is tested with sample data: the first real cycle is next.</p>
+
+        <p class="cs-note">The admin queue brings seller follow-ups, pieces to review, and post approvals into one place.</p>
       </div>
     </section>
 
@@ -255,10 +269,6 @@
             <div class="cs-cap__top"><span class="cs-label">02 / Package it as an API</span><span class="cs-tag cs-tag--plan">Planned</span></div>
             <p>Offering the consignment software to other independent sellers as an API, so they can use it without running a store like mine; this is not built yet.</p>
           </li>
-          <li class="cs-cap">
-            <div class="cs-cap__top"><span class="cs-label">03 / Let the agents run</span><span class="cs-tag cs-tag--plan">Planned</span></div>
-            <p>Each agent fills its own tab without me copying briefs in and answers back. Today that step is manual, and it is the first thing to automate.</p>
-          </li>
         </ul>
       </div>
     </section>
@@ -268,7 +278,6 @@
       <div class="cs-wrap">
         <h2 class="cs-h2" id="takeTitle">Built as a business. Engineered as a product.</h2>
         <p class="cs-band__p">Poda began with a simple question: how can independent sellers reach customers without managing their own storefronts?</p>
-        <p class="cs-band__p">I translated that question into a functioning product with defined user roles, operational workflows, and transaction economics.</p>
         <p class="cs-stack">HTML / CSS / JavaScript / Supabase / Stripe / Cloudflare / Resend</p>
         <p class="cs-band__link"><a href="https://podapodapoda.co/" target="_blank" rel="noopener">Explore the live platform <span aria-hidden="true">↗</span></a></p>
       </div>
