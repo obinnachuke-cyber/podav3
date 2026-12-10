@@ -85,6 +85,7 @@ const INCLUDE = [
   "logo-white.png",
   "logo-blue.png",
   "favicon.png",
+  "assets/agents/poda-office.svg",
   "assets/folders/poda-folder.svg",
   "assets/folders/poda-folder-unread.svg",
   "assets/folders/poda-notification-badge.svg",
