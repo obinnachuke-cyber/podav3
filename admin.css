@@ -170,6 +170,7 @@
 .idx-bulk__count { margin-left: auto; font-size: 12px; color: var(--text-dim); }
 .idx-bulk__note { margin: 0; }
 .idx-bulk__note:empty { display: none; }
+.idx-bulk--modal { margin: 0 0 8px; }
 .rel-actions .btn { min-height: 36px; }
 .rel-menu { position: relative; display: inline-block; }
 .rel-menu__list {

@@ -1228,12 +1228,14 @@
   /* —— Existing note / set pickers —— */
   function openNotePicker() {
     R.modal = { kind: "picker" };
+    R.pickSel = new Set();
     const id = R.data.release.id;
     const open = R.data.release.status !== "draft";
     const rows = noteState.notes.filter(n => n.folderId !== id).map(n => {
       const other = n.folderId ? "In another release — attaching moves it" : "Standalone";
       return `
         <div class="rel-row">
+          <label class="rel-pick"><input type="checkbox" data-rel="pick-check" data-id="${esc(n.id)}" data-free="${n.folderId ? "0" : "1"}" aria-label="Select ${esc(n.title || "this note")}" /></label>
           <div class="rel-row__main">
             <p class="rel-row__title">${esc(n.title || "Untitled")}</p>
             <p class="rel-row__meta">${chip(n.status === "published" ? "Published" : "Draft", n.status === "published")} ${esc(other)}</p>
@@ -1243,14 +1245,90 @@
     }).join("") || `<p class="rel-note">No other notes. Write a new one instead.</p>`;
     openModalHTML("Attach an existing note", `
       ${open ? "" : `<p class="rel-note">This release is still a draft: a published note you attach stays hidden from the public until the release is opened.</p>`}
-      ${rows}`, `<button type="button" class="btn" data-rel="close-modal">Close</button>`);
+      ${pickBarHTML()}${rows}`, pickFootHTML("attach-notes"));
+    pickUpdate();
+  }
+
+  /* —— Tick several in a picker and attach them together —— */
+  function pickBarHTML() {
+    return `
+      <div class="idx-bulk idx-bulk--modal">
+        <div class="idx-bulk__row">
+          <button type="button" class="btn" data-rel="pick-all">Select all</button>
+          <button type="button" class="btn" data-rel="pick-none">Clear</button>
+          <button type="button" class="btn" data-rel="pick-unfiled">Select standalone</button>
+          <span class="idx-bulk__count" id="pickCount" role="status" aria-live="polite">0 selected</span>
+        </div>
+        <p class="rel-note idx-bulk__note" id="pickNote" role="status"></p>
+      </div>`;
+  }
+  function pickFootHTML(act) {
+    return `<button type="button" class="btn" data-rel="close-modal">Close</button>
+      <button type="button" class="btn btn--primary" id="pickApply" data-rel="${act}" disabled>Attach selected</button>`;
+  }
+  function pickUpdate() {
+    const n = R.pickSel.size;
+    modalContent.querySelectorAll('[data-rel="pick-check"]').forEach(b => { b.checked = R.pickSel.has(b.dataset.id); });
+    const c = modalContent.querySelector("#pickCount"); if (c) c.textContent = `${n} selected`;
+    const a = modalContent.querySelector("#pickApply");
+    if (a) { a.disabled = !n; a.textContent = n ? `Attach ${n} to this release` : "Attach selected"; }
+  }
+  function pickClick(el, e) {
+    const ids = [...modalContent.querySelectorAll('[data-rel="pick-check"]')].map(b => b.dataset.id);
+    if (e.shiftKey && R.pickLast && ids.includes(R.pickLast)) {
+      const a = ids.indexOf(R.pickLast), b = ids.indexOf(el.dataset.id);
+      ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => (el.checked ? R.pickSel.add(x) : R.pickSel.delete(x)));
+    } else {
+      el.checked ? R.pickSel.add(el.dataset.id) : R.pickSel.delete(el.dataset.id);
+    }
+    R.pickLast = el.dataset.id;
+    pickUpdate();
+  }
+  function pickSelect(mode) {
+    R.pickSel = new Set();
+    modalContent.querySelectorAll('[data-rel="pick-check"]').forEach(b => {
+      if (mode === "all" || (mode === "unfiled" && b.dataset.free === "1")) R.pickSel.add(b.dataset.id);
+    });
+    R.pickLast = "";
+    pickUpdate();
+  }
+  async function attachMany(kind) {
+    const ids = [...R.pickSel];
+    if (!ids.length) return;
+    const note = modalContent.querySelector("#pickNote");
+    const apply = modalContent.querySelector("#pickApply");
+    let done = 0;
+    try {
+      for (const id of ids) {
+        if (apply) { apply.disabled = true; apply.textContent = `Saving ${done + 1} of ${ids.length}…`; }
+        if (kind === "set") {
+          const s = studyState.studies.find(x => x.id === id);
+          if (s && s.releaseOrder === undefined) s.releaseOrder = R.data.studies.length + done;
+          await setSetFolder(id, R.data.release.id);
+          await logEvent("set_attached", { id });
+        } else {
+          await setNoteFolder(id, R.data.release.id);
+          await logEvent("note_attached", { id });
+        }
+        done++;
+      }
+    } catch (err) {
+      if (note) note.textContent = `Stopped after ${done} of ${ids.length}: ${err.message || "could not save"}. The ones before it are saved.`;
+      pickUpdate();
+      return;
+    }
+    closeRelModal();
+    await renderWorkspace();
+    setNotice(`Attached ${done} ${kind === "set" ? (done === 1 ? "entry" : "entries") : (done === 1 ? "note" : "notes")} to this release.`);
   }
 
   function openSetPicker() {
     R.modal = { kind: "picker" };
+    R.pickSel = new Set();
     const id = R.data.release.id;
     const rows = studyState.studies.filter(s => s.relatedDropId !== id).map(s => `
       <div class="rel-row">
+        <label class="rel-pick"><input type="checkbox" data-rel="pick-check" data-id="${esc(s.id)}" data-free="${s.relatedDropId ? "0" : "1"}" aria-label="Select ${esc(s.title || "this entry")}" /></label>
         <div class="rel-row__main">
           <p class="rel-row__title">${esc(s.title || "Untitled")}</p>
           <p class="rel-row__meta">${chip(s.status === "published" ? "Published" : "Draft", s.status === "published")}
@@ -1258,7 +1336,8 @@
         </div>
         <button type="button" class="btn" data-rel="attach-set" data-id="${esc(s.id)}">Attach</button>
       </div>`).join("") || `<p class="rel-note">No other index sets. Create a new one instead.</p>`;
-    openModalHTML("Attach an existing index set", rows, `<button type="button" class="btn" data-rel="close-modal">Close</button>`);
+    openModalHTML("Attach existing index entries", pickBarHTML() + rows, pickFootHTML("attach-sets"));
+    pickUpdate();
   }
 
   async function attachNote(id) {
@@ -2118,6 +2197,12 @@
         case "edit-set": openSetModal(id); break;
         case "pick-set": openSetPicker(); break;
         case "attach-set": await attachSet(id); break;
+        case "pick-check": pickClick(el, e); break;
+        case "pick-all": pickSelect("all"); break;
+        case "pick-none": pickSelect("none"); break;
+        case "pick-unfiled": pickSelect("unfiled"); break;
+        case "attach-sets": await attachMany("set"); break;
+        case "attach-notes": await attachMany("note"); break;
         case "detach-set": await detachSet(id); break;
         case "toggle-set": await toggleSet(id); break;
         case "move-set": await moveSet(id, dir); break;
