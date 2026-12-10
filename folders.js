@@ -1212,6 +1212,7 @@
             </div>
             ${folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : ""}
           </header>
+          ${closed ? "" : `<p class="ff-soon"><b>Drop soon</b> Pieces for sale open here on drop day. Everything below is the Index: references, not for sale.</p>`}
           <section class="ff-bmain">
             ${buildingFeedHTML(entries)}
           </section>

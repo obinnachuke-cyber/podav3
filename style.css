@@ -4568,6 +4568,8 @@ html.pd-lock { overflow: hidden; }
 .ff-tab--title { margin: 0; font-family: var(--font); font-style: normal; font-weight: 700; font-size: 14px; letter-spacing: 0.02em; text-transform: none; line-height: 1.3; padding: 6px 30px 5px 12px; }
 .ff-head--b .ff-state { margin-left: 0; }
 .ff-head--b .ff-stand { margin: 10px 0 0; }
+.ff-soon { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 16px 0 0; font-family: var(--font); font-size: 11px; line-height: 1.6; letter-spacing: 0.02em; color: var(--text-dim); }
+.ff-soon b { padding: 2px 7px; background: var(--accent); color: #fff; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; }
 .ff-bmain { margin-top: 22px; }
 
 /* Index entries on the building page: Index tiles in rows of four, with a
