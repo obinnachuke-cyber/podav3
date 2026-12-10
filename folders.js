@@ -581,6 +581,21 @@
   /* ============================================================
      Folder page — folder.html?id=…
      ============================================================ */
+  // The header is drawn by layout.js, which may finish before or after the
+  // release loads, so keep looking for the link for a couple of seconds.
+  function markNavSection(href) {
+    if (!href) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const link = document.querySelector(`.site-nav a[href="${href}"]`);
+      if (link) {
+        link.classList.add("is-active");
+        link.setAttribute("aria-current", "page");
+        clearInterval(timer);
+      } else if (++tries > 20) clearInterval(timer);
+    }, 100);
+  }
+
   async function bootFolder(mount) {
     const notFound = message => {
       mount.innerHTML = `
@@ -600,6 +615,10 @@
       return;
     }
     if (!folder) { notFound("This release isn't available."); return; }
+
+    // Light up the header link this release belongs to: Shop while it is in
+    // Shop, Archive once it is past. A release still being built lights none.
+    markNavSection(folder.drop_open && folder.is_shop ? "index.html?view=shop" : isPast(folder) ? "archive.html" : "");
 
     document.title = `${folderName(folder)} — ${folder.title} — poda`;
     let content = { notes: [], studies: [], updates: [], products: [] };

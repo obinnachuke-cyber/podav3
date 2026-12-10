@@ -55,9 +55,10 @@
     // The Shop is the homepage; old shop.html links redirect there.
     if (file === "shop.html") return "index.html";
     if (file === "note.html") return "market-notes.html";
-    // A study opens from the Index; a release page sits under Shop.
+    // A study opens from the Index.
     if (file === "study.html") return "lookbook.html";
-    if (file === "folder.html") return "index.html";
+    // A release page lights up nothing at first: folders.js marks Shop only for
+    // the release that is in Shop now, and Archive for a past one.
     return file;
   }
 
