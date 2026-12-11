@@ -20,7 +20,7 @@
       <form class="subscribe-form${compact ? " subscribe-form--compact" : ""}" novalidate>
         <div class="subscribe-form__row">
           ${nameField}
-          <input type="email" class="subscribe-form__email" placeholder="Email address" autocomplete="email" required />
+          <input type="email" class="subscribe-form__email" placeholder="Email" aria-label="Email address" autocomplete="email" required />
           <button type="submit" class="btn-solid subscribe-form__submit">Join →</button>
         </div>
         <label class="subscribe-form__consent">

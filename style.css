@@ -2945,6 +2945,8 @@ button.card-link {
   font-family: var(--font-sans);
   font-size: 16px; /* prevents iOS Safari zoom-on-focus */
 }
+/* The hint reads "Email" at 0.75x the field's size. Typed text keeps the field's size, which stays 16px so iOS does not zoom in on focus. */
+.subscribe-form__email::placeholder { font-size: 0.75em; }
 .subscribe-form__name:focus,
 .subscribe-form__email:focus {
   outline: none;
