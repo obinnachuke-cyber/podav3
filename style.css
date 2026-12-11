@@ -4574,15 +4574,20 @@ html.pd-lock { overflow: hidden; }
 .ff-soon__t strong { color: var(--text); font-weight: 700; }
 .ff-inq { display: inline-block; margin-left: 4px; font-family: var(--font); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .ff-inq:hover, .ff-inq:focus-visible { color: var(--accent); outline: none; }
-/* A lean signup box on the line: white with a black outline, label over the form. */
-.ff-soon__su { display: grid; gap: 8px; max-width: 520px; padding: 10px 12px 9px; border: 1px solid var(--text); background: var(--bg); }
+/* A thin signup box on the line: white, black outline. The label sits left and the
+   email field with Join to its right; the consent line runs across the bottom. */
+.ff-soon__su { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 16px; max-width: 760px; padding: 7px 12px 6px; border: 1px solid var(--text); background: var(--bg); }
 .ff-soon__su > span { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); }
-.ff-soon__su > div { min-width: 0; }
-.ff-soon__su .subscribe-form { max-width: none; }
-.ff-soon__su .subscribe-form__row { gap: 6px; }
-.ff-soon__su .subscribe-form__email { min-height: 32px; padding: 4px 10px; font-size: 13px; background: var(--bg); border-color: var(--text); }
-.ff-soon__su .subscribe-form__submit { min-height: 32px; padding: 0 14px; font-size: 10px; }
-.ff-soon__su .subscribe-form__consent { margin-top: 6px; font-size: 10px; }
+.ff-soon__su > div, .ff-soon__su .subscribe-form { display: contents; }
+.ff-soon__su .subscribe-form__row { grid-column: 2; grid-row: 1; margin: 0; gap: 6px; }
+.ff-soon__su .subscribe-form__email { min-height: 30px; padding: 3px 10px; font-size: 13px; background: var(--bg); border-color: var(--text); }
+.ff-soon__su .subscribe-form__submit { min-height: 30px; padding: 0 14px; font-size: 10px; }
+.ff-soon__su .subscribe-form__consent { grid-column: 1 / -1; margin: 0; font-size: 10px; line-height: 1.4; }
+.ff-soon__su .subscribe-form__message { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 599px) {
+  .ff-soon__su { grid-template-columns: minmax(0, 1fr); }
+  .ff-soon__su .subscribe-form__row { grid-column: 1; grid-row: auto; }
+}
 .ff-ixc { min-width: 0; }
 .ff-ixc .ff-inq { margin: 6px 0 0; font-size: 9.5px; }
 .ff-bmain { margin-top: 22px; }
