@@ -129,8 +129,11 @@
     document.title = `${study.title || "Visual Study"} — poda`;
     if (topbar) topbar.textContent = study.title || "Visual Study";
 
-    const date = study.date
-      ? new Date(study.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+    // A date-only value (2026-12-08) is read from its parts, so no time zone slips it back a day.
+    const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(study.date || ""));
+    const dateObj = dm ? new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3])) : new Date(study.date);
+    const date = study.date && !Number.isNaN(dateObj.getTime())
+      ? dateObj.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
       : "";
 
     const images = Array.isArray(study.images) ? study.images : [];
@@ -193,7 +196,7 @@
         <header class="study-article__header">
           <p class="study-article__eyebrow">
             <a href="/index">← Index</a>
-            <span>${isEntry ? (study.kind === "reference" ? "Reference" : "Brand") : (study.studyNumber ? `Vol. ${esc(String(study.studyNumber).padStart(2, "0"))}` : "Visual Study")}${date ? ` · ${esc(date)}` : ""}</span>
+            <span>${isEntry ? esc(date) : `${study.studyNumber ? `Vol. ${esc(String(study.studyNumber).padStart(2, "0"))}` : "Visual Study"}${date ? ` · ${esc(date)}` : ""}`}</span>
           </p>
           <h1 class="study-article__title">${esc(study.title || "Untitled study")}</h1>
           ${study.framing ? `<p class="study-article__framing">${esc(study.framing)}</p>` : ""}
