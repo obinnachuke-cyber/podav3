@@ -160,7 +160,6 @@
       : "";
     // The Instagram post this entry came from, when the admin kept its link.
     const postHref = /^https:\/\/www\.instagram\.com\/(p|reel|tv)\/[A-Za-z0-9_-]+\/$/.test(study.sourceUrl || "") ? study.sourceUrl : "";
-    const credit = String(study.credit || "").trim() || (handle ? `@${handle}` : "");
     const contact = window.PODA_CONTACT_EMAIL || "";
     const removeHref = contact
       ? `mailto:${contact}?subject=${encodeURIComponent(`Removal request: ${study.title || "Index entry"}`)}`
@@ -171,13 +170,12 @@
     const entryExtras = isEntry ? `
         <footer class="sae">
           <div class="sae__row">
-            ${goHref ? `<a class="sae__ig" href="${esc(goHref)}" target="_blank" rel="noopener">@${esc(handle)} <span>on Instagram ↗</span></a>` : ""}
-            ${postHref ? `<a class="sae__ig" href="${esc(postHref)}" target="_blank" rel="noopener"><span>View the post ↗</span></a>` : ""}
-            ${credit ? `<p class="sae__credit">Images: ${esc(credit)}</p>` : ""}
-            <span class="sae__tools">
-              <button type="button" class="sae__more" id="saeShare">share</button>
-              ${insights ? `<button type="button" class="sae__more" id="saeMore" aria-expanded="false" aria-controls="saeInsights">more</button>` : ""}
+            <span class="sae__links">
+              ${goHref ? `<a class="sae__ig" href="${esc(goHref)}" target="_blank" rel="noopener">@${esc(handle)} <span>on Instagram ↗</span></a>` : ""}
+              ${postHref ? `<a class="sae__ig" href="${esc(postHref)}" target="_blank" rel="noopener"><span>View the post ↗</span></a>` : ""}
+              <button type="button" class="sae__share" id="saeShare">share</button>
             </span>
+            ${insights ? `<button type="button" class="sae__more" id="saeMore" aria-expanded="false" aria-controls="saeInsights">more</button>` : ""}
           </div>
           ${insights ? `<div class="sae__insights" id="saeInsights" role="region" aria-label="More about ${esc(study.title || "this entry")}" hidden>
             <p class="sae__insights-text">${esc(insights)}</p>

@@ -3491,7 +3491,7 @@ button.card-link {
 }
 
 /* Study detail */
-.study-article__header { max-width: 720px; margin: 0 auto 32px; }
+.study-article__header { max-width: none; margin: 0 0 28px; }
 .study-article__eyebrow {
   display: flex; justify-content: space-between; gap: 16px;
   font-family: var(--font); font-size: 10px; letter-spacing: 0.12em;
@@ -4618,31 +4618,33 @@ html.pd-lock { overflow: hidden; }
 .ff-ix + .ff-rail { margin-top: 22px; }
 
 /* Index entry: the part of the study page below the images */
-.sae { margin: 40px 0 0; padding-top: 24px; border-top: 1px solid var(--border); display: grid; gap: 28px; }
-.sae__row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.sae { margin: 32px 0 0; padding-top: 18px; border-top: 1px solid var(--border); display: grid; gap: 18px; }
+.sae__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; }
+.sae__links { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; }
+/* Links in the site's small mono labels. Instagram is blue, with no box. */
 .sae__ig {
-  display: inline-flex; align-items: baseline; gap: 8px;
-  padding: 10px 16px; border: 1px solid var(--text); color: var(--text);
-  font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-decoration: none;
+  display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 0;
+  color: var(--accent); text-decoration: none;
+  font-family: var(--font); font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
 }
-.sae__ig span { font-size: 11px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; }
-.sae__ig:hover, .sae__ig:focus-visible { background: var(--text); color: var(--bg); }
-.sae__credit { margin: 0; font-size: 12px; color: var(--text-dim); }
-/* "more": small, quiet, at the right end of the links row. */
-.sae__tools { margin-left: auto; display: inline-flex; align-items: center; gap: 14px; }
-.sae__more {
-  margin-left: 0; padding: 8px 0 8px 12px; min-height: 36px;
-  background: none; border: 0; cursor: pointer;
-  font: inherit; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px;
+.sae__ig span { font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; }
+.sae__ig:hover, .sae__ig:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
+.sae__share, .sae__more {
+  padding: 8px 0; background: none; border: 0; cursor: pointer;
+  font-family: var(--font); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none;
+  color: var(--text-faint);
 }
+.sae__share { font-size: 11px; }
+/* "more": smaller and quieter, at the right end of the row. */
+.sae__more { margin-left: auto; font-size: 9px; letter-spacing: 0.14em; }
+.sae__share:hover, .sae__share:focus-visible { color: var(--text); outline: none; }
 .sae__more:hover, .sae__more:focus-visible { color: var(--text); }
 .sae__more:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.sae__insights { max-width: 62ch; margin-top: -14px; }
+.sae__insights { max-width: 62ch; margin-top: -8px; }
 .sae__insights[hidden] { display: none; }
 .sae__insights-text { margin: 0; font-size: 14px; line-height: 1.65; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
-.sae__more--close { margin: 8px 0 0; padding-left: 0; }
-.sae__fine { margin: 0; max-width: 62ch; font-size: 11px; line-height: 1.55; color: var(--text-faint); }
+.sae__more--close { margin: 8px 0 0; }
+.sae__fine { margin: 0; max-width: 62ch; font-size: 10px; line-height: 1.55; color: var(--text-faint); }
 .sae__fine a { color: inherit; text-decoration: underline; }
 
 /* Study and Index pages: a compact grid of small crops, full size on tap */
