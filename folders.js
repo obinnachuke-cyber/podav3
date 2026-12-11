@@ -1315,8 +1315,10 @@
 
     function render(shop, upcoming, content, folders) {
       document.body.classList.toggle("shop-empty-page", !shop);
+      // The page name, small and grey, like the other pages.
+      const pageName = `<h1 class="page-name shop-name">Shop</h1>`;
       if (!shop) {
-        mount.innerHTML = emptyShopHTML();
+        mount.innerHTML = pageName + emptyShopHTML();
         const signup = mount.querySelector("[data-shop-signup]");
         if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "shop-empty", compact: true });
         return;
@@ -1324,7 +1326,7 @@
       // The live page is the drop and nothing else. The updates, notes and
       // lookbook sit behind a Feed bar (a sheet on a phone, a side tab and
       // panel on desktop).
-      mount.innerHTML = liveFolderHTML(shop, content, {
+      mount.innerHTML = pageName + liveFolderHTML(shop, content, {
         kind: "live",
         afterDrop: upcomingNotice(upcoming),
         footer: `<p class="shop-footer"><a class="product-link" href="archive.html">Past releases →</a></p>`

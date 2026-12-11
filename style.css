@@ -4701,3 +4701,6 @@ body.shop-empty-page { background: var(--bg-box); }
   text-transform: uppercase;
   color: var(--text-faint);
 }
+/* On the Shop the name sits above a page that has its own top padding. */
+.shop-name { margin: 22px 0 0; }
+.shop-empty { min-height: calc(100vh - 300px); padding-top: 24px; }
