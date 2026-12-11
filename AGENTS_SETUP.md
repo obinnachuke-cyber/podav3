@@ -34,5 +34,5 @@ not: it defines `is_admin()` and `suppliers`.
 ## Notes
 
 - The direction note is saved in this browser only.
-- The message links to the supplier's own Index page when you link one, and to `/lookbook.html` when you do not.
+- The message links to the supplier's own Index page when you link one, and to `/index` when you do not.
 - Instagram messages stay manual. Email can be sent by hand from the same copied text.

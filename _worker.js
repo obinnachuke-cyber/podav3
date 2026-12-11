@@ -2837,6 +2837,15 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    // Old page names, kept so saved and shared links still work.
+    const MOVED = { "/lookbook": "/index", "/lookbook.html": "/index", "/market-notes": "/inbox", "/market-notes.html": "/inbox" };
+    if (MOVED[url.pathname]) return Response.redirect(`${url.origin}${MOVED[url.pathname]}${url.search}`, 301);
+
+    // /index is the Index page. The file is index-list.html because index.html is the homepage.
+    if (url.pathname === "/index" || url.pathname === "/index/") {
+      return env.ASSETS.fetch(new Request(new URL("/index-list", url), request));
+    }
+
     if (url.pathname.startsWith("/index/") && url.pathname.length > 7) {
       return serveIndexEntry(request, env, url, decodeURIComponent(url.pathname.slice(7)).replace(/\/$/, ""));
     }

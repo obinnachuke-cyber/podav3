@@ -187,7 +187,7 @@
     const s = S.studies.find(x => x.id === c.index_study_id);
     const entry = s && s.slug && s.status === "published"
       ? `${location.origin}/index/${s.slug}`
-      : `${location.origin}/lookbook.html`;
+      : `${location.origin}/index`;
     return { entry, onboard: `${location.origin}/sell` };
   };
 

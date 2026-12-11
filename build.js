@@ -38,8 +38,8 @@ const INCLUDE = [
   "shop.html",
   "folder.html",
   "item.html",
-  "lookbook.html",
-  "market-notes.html",
+  "index-list.html", // served at /index by the Worker
+  "inbox.html",
   "note.html",
   "policies.html",
   "terms.html",

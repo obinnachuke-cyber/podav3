@@ -13,8 +13,8 @@
   // Primary navigation — the one source of truth for the site's structure.
   const PRIMARY = [
     { href: "index.html?view=shop", label: "Shop" },
-    { href: "market-notes.html", label: "Inbox" },
-    { href: "lookbook.html",     label: "Index" },
+    { href: "inbox.html",        label: "Inbox" },
+    { href: "/index",           label: "Index" },
     { href: "archive.html",      label: "Archive" },
     { href: "sell.html",         label: "Sell with poda" }
   ];
@@ -44,9 +44,13 @@
 
   function currentFile() {
     // An Index entry lives at /index/<name> but is the study page.
-    if (window.location.pathname.indexOf("/index/") === 0) return "study.html";
-    const path = window.location.pathname.split("/").pop() || "index.html";
-    return path.toLowerCase();
+    const here = window.location.pathname;
+    if (here.indexOf("/index/") === 0) return "study.html";
+    if (here === "/index") return "/index";
+    // The live site drops the .html from the address, so put it back to compare.
+    let file = (here.split("/").pop() || "index.html").toLowerCase();
+    if (file.indexOf(".") === -1) file += ".html";
+    return file;
   }
 
   // Map detail pages back onto their section so the nav highlights correctly.
@@ -54,9 +58,9 @@
     if (file === "item.html") return "index.html";
     // The Shop is the homepage; old shop.html links redirect there.
     if (file === "shop.html") return "index.html";
-    if (file === "note.html") return "market-notes.html";
+    if (file === "note.html") return "inbox.html";
     // A study opens from the Index.
-    if (file === "study.html") return "lookbook.html";
+    if (file === "study.html" || file === "index-list.html") return "/index";
     // A release page lights up nothing at first: folders.js marks Shop only for
     // the release that is in Shop now, and Archive for a past one.
     return file;

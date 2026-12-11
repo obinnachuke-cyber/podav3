@@ -73,7 +73,7 @@
               <p class="feature-note__meta"><span>Current thesis</span></p>
               <h3 class="feature-note__title">${escapeHTML(currentDropRec.question || "The current thesis")}</h3>
               ${currentDropRec.thesis ? `<p class="feature-note__abstract">${escapeHTML(currentDropRec.thesis)}</p>` : ""}
-              <a class="product-link" href="market-notes.html">Read the Inbox →</a>
+              <a class="product-link" href="inbox.html">Read the Inbox →</a>
             </div>`;
           section.hidden = false;
         } else {
