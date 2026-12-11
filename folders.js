@@ -1232,7 +1232,7 @@
           </header>
           ${closed ? "" : `
           <div class="ff-soon">
-            <p class="ff-soon__t"><b>Drop soon</b> Pieces for sale open here on drop day. <strong>Index: items that we think reflect poda, not for sale.</strong> <a class="ff-inq" href="${esc(indexInquiryHref(folder, null))}">Inquire →</a></p>
+            <p class="ff-soon__t"><b>Drop soon</b> <strong>Index: items that we think reflect poda, not for sale.</strong> <a class="ff-inq" href="${esc(indexInquiryHref(folder, null))}">Inquire →</a></p>
             <div class="ff-soon__su"><span>Sign up to hear about the next drop &amp; updates</span><div data-ff-signup></div></div>
           </div>`}
           <section class="ff-bmain">
