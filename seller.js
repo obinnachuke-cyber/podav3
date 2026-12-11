@@ -236,10 +236,7 @@ async function renderInventoryList() {
   catch (e) { myProducts = []; }
 
   sellerMain.innerHTML = `
-    <div class="section-bar section-bar--admin">
-      <span class="section-bar__label">${escHTML(mySupplier.name)}</span>
-      <span class="section-bar__title">My Inventory</span>
-    </div>
+    <h1 class="visually-hidden">My Inventory</h1>
 
     <form class="form-card" id="instagramForm" novalidate style="margin-bottom:16px;">
       <label class="field field--full" for="instagramInput">
