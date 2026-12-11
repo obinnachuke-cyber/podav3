@@ -1225,17 +1225,21 @@
           ${timerHTML(folder, closed)}
           <header class="ff-head ff-head--b">
             <div class="ff-head__row">
-              <h1 class="ff-tab ff-tab--title">${esc(folder.title)}</h1>
-              <span class="ff-state ff-state--${closed ? "past" : "building"}">${closed ? STATE_LABELS.past : STATE_LABELS.building}</span>
+              <h1 class="ff-tab ff-tab--title">${esc(folder.number == null ? folder.title : `${pad(folder.number, 3)} - ${folder.title}`)}</h1>
+              ${closed ? `<span class="ff-state ff-state--past">${STATE_LABELS.past}</span>` : ""}
             </div>
             ${folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : ""}
           </header>
           ${closed ? "" : `
           <div class="ff-soon">
-            <p class="ff-soon__t"><b>Drop soon</b> <strong>Index: items that we think reflect poda, not for sale.</strong> <a class="ff-inq" href="${esc(indexInquiryHref(folder, null))}">Inquire →</a></p>
-            <div class="ff-soon__su"><span>Sign up to hear about the next drop &amp; updates</span><div data-ff-signup></div></div>
+            <p class="ff-soon__t">next drop coming soon</p>
+            <div class="ff-soon__su" data-ff-signup></div>
           </div>`}
           <section class="ff-bmain">
+            <div class="ff-looking">
+              <h2 class="ff-looking__h">what we’re looking at</h2>
+              <p class="ff-looking__p"><strong>Index: items that we think reflect poda, not for sale.</strong> <a class="ff-inq" href="${esc(indexInquiryHref(folder, null))}">Inquire →</a></p>
+            </div>
             ${buildingFeedHTML(entries, folder)}
           </section>
         </article>
@@ -1245,7 +1249,7 @@
   function mountBuilding(mount, folder, content, skew, opts) {
     mount.innerHTML = buildingFolderHTML(folder, content, opts);
     const signup = mount.querySelector("[data-ff-signup]");
-    if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "folder-" + folder.id, compact: true });
+    if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "folder-" + folder.id, compact: true, button: "notify me →" });
     bindFeedUI(mount);
     startCountdown(mount, skew);
     markSeen(folder.id);

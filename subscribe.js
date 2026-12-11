@@ -12,7 +12,7 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }
 
-  function formHTML(compact) {
+  function formHTML(compact, button) {
     const nameField = compact
       ? ""
       : `<input type="text" class="subscribe-form__name" placeholder="First name (optional)" autocomplete="given-name" />`;
@@ -21,7 +21,7 @@
         <div class="subscribe-form__row">
           ${nameField}
           <input type="email" class="subscribe-form__email" placeholder="Email" aria-label="Email address" autocomplete="email" required />
-          <button type="submit" class="btn-solid subscribe-form__submit">Join →</button>
+          <button type="submit" class="btn-solid subscribe-form__submit">${button}</button>
         </div>
         <label class="subscribe-form__consent">
           <input type="checkbox" required />
@@ -33,7 +33,8 @@
 
   function render(container, opts) {
     const source = (opts && opts.source) || container.dataset.podaSubscribe || "unknown";
-    container.innerHTML = formHTML(!!(opts && opts.compact));
+    const idleLabel = (opts && opts.button) || "Join →";
+    container.innerHTML = formHTML(!!(opts && opts.compact), idleLabel);
 
     const form = container.querySelector(".subscribe-form");
     const nameInput = form.querySelector(".subscribe-form__name");
@@ -86,7 +87,7 @@
         showMessage("Something went wrong. Please try again.", "error");
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Join the list";
+        submitBtn.textContent = idleLabel;
       }
     });
   }

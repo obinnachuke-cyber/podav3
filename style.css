@@ -4570,30 +4570,27 @@ html.pd-lock { overflow: hidden; }
 .ff-tab--title { margin: 0; font-family: var(--font-serif); font-style: normal; font-weight: 600; font-size: 19px; letter-spacing: -0.02em; font-variation-settings: "opsz" 144; text-transform: none; line-height: 1.15; padding: 5px 30px 5px 13px; }
 .ff-head--b .ff-state { margin-left: 0; }
 .ff-head--b .ff-stand { margin: 10px 0 0; }
-.ff-soon { display: grid; gap: 10px; margin: 14px 0 0; font-family: var(--font); font-size: 11px; line-height: 1.6; letter-spacing: 0.02em; color: var(--text-dim); }
-.ff-soon__t { margin: 0; }
-.ff-soon__t b { display: inline-block; margin-right: 8px; padding: 2px 7px; background: var(--accent); color: #fff; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; }
-.ff-soon__t strong { color: var(--text); font-weight: 700; }
+.ff-soon { display: grid; gap: 14px; margin: 18px 0 0; font-family: var(--font); }
+.ff-soon__t { margin: 0; font-size: 15px; line-height: 1.4; letter-spacing: 0.01em; color: var(--text); }
 .ff-inq { display: inline-block; min-height: 0; padding: 0; line-height: 1.4; margin-left: 4px; font-family: var(--font); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .ff-inq:hover, .ff-inq:focus-visible { color: var(--accent); outline: none; }
-/* A thin signup box on the line: white, black outline. The label sits left and the
-   email field with Join to its right; the consent line runs across the bottom. */
-.ff-soon__su { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 16px; width: 100%; max-width: 720px; padding: 8px 12px; border: 1px solid var(--text); background: var(--bg); }
-.ff-soon__su > span { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); }
-.ff-soon__su > div, .ff-soon__su .subscribe-form { display: contents; }
-.ff-soon__su .subscribe-form__row { grid-column: 2; grid-row: 1; margin: 0; gap: 6px; }
-.ff-soon__su .subscribe-form__email { height: 32px; min-height: 0; padding: 0 10px; font-size: 13px; background: var(--bg); border-color: var(--text); }
-.ff-soon__su .subscribe-form__submit { height: 32px; min-height: 0; padding: 0 14px; font-size: 10px; }
-.ff-soon__su .subscribe-form__consent { grid-column: 1 / -1; margin: 0; gap: 8px; font-size: 10px; line-height: 1.3; }
+/* The signup is a plain row: a bordered email field and a blue notify button.
+   The consent line sits under it in small type. */
+.ff-soon__su { width: 100%; max-width: 440px; }
+.ff-soon__su .subscribe-form__row { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 10px; margin: 0; }
+.ff-soon__su .subscribe-form__email { flex: 1 1 0; width: auto; min-width: 0; height: 40px; min-height: 0; padding: 0 12px; font-size: 13px; background: var(--bg); border: 1px solid var(--text); }
+.ff-soon__su .subscribe-form__submit { flex: 0 0 auto; height: 40px; min-height: 0; padding: 0 18px; font-size: 12px; letter-spacing: 0.04em; text-transform: lowercase; background: var(--accent); color: #fff; }
+.ff-soon__su .subscribe-form__consent { margin: 10px 0 0; gap: 8px; font-size: 10px; line-height: 1.3; color: var(--text-dim); }
 .ff-soon__su .subscribe-form__consent input { width: 13px; height: 13px; min-width: 0; min-height: 0; padding: 0; margin: 0; }
-.ff-soon__su .subscribe-form__message { grid-column: 1 / -1; margin: 0; }
-@media (max-width: 599px) {
-  .ff-soon__su { grid-template-columns: minmax(0, 1fr); }
-  .ff-soon__su .subscribe-form__row { grid-column: 1; grid-row: auto; }
-}
+.ff-soon__su .subscribe-form__message { margin: 8px 0 0; }
+/* Heading above the feed: says what the Index tiles are. */
+.ff-looking { margin: 0 0 18px; }
+.ff-looking__h { margin: 0 0 6px; font-family: var(--font-serif); font-weight: 600; font-size: clamp(1.7rem, 4vw, 2.5rem); letter-spacing: -0.02em; line-height: 1.1; font-variation-settings: "opsz" 144; color: var(--text); }
+.ff-looking__p { margin: 0; font-family: var(--font); font-size: 11px; line-height: 1.6; letter-spacing: 0.02em; color: var(--text-dim); }
+.ff-looking__p strong { color: var(--text); font-weight: 700; }
 .ff-ixc { min-width: 0; }
 .ff-ixc .ff-inq { margin: 6px 0 0; font-size: 9.5px; }
-.ff-bmain { margin-top: 20px; }
+.ff-bmain { margin-top: 36px; }
 
 /* Index entries on the building page: Index tiles in rows of four, with a
    small marker at the side for the day, week or month they were posted. */
