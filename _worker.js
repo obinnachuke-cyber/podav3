@@ -2063,9 +2063,16 @@ function cleanText(value, max) {
 
 function indexHead(entry, siteUrl) {
   const key = entry.slug || entry.id;
-  const title = `${cleanText(entry.title, 90) || "Index"} — poda`;
-  const description = cleanText(entry.framing, 200) || "Selected by poda.";
-  const image = entry.coverImage || (Array.isArray(entry.images) ? entry.images[0] : "") || "";
+  const handle = IG_HANDLE_RE.test(String(entry.instagram || "")) ? String(entry.instagram) : "";
+  const rawTitle = cleanText(entry.title, 90).replace(/^@+/, "");
+  // An entry named for its account reads as @handle, as on the Index page.
+  const name = handle && (!rawTitle || rawTitle.toLowerCase() === handle.toLowerCase()) ? `@${handle}` : (rawTitle || "Index");
+  const title = `${name} · poda Index`;
+  const description = cleanText(entry.framing, 160)
+    ? `${cleanText(entry.framing, 160)} From the poda Index: items we think reflect poda.`
+    : "From the poda Index: items we think reflect poda, not for sale.";
+  let image = entry.coverImage || (Array.isArray(entry.images) ? entry.images[0] : "") || "";
+  if (image && image.startsWith("/")) image = `${siteUrl}${image}`;
   const url = `${siteUrl}/index/${encodeURIComponent(key)}`;
   const tags = [
     `<meta property="og:site_name" content="poda" />`,
@@ -2074,7 +2081,11 @@ function indexHead(entry, siteUrl) {
     `<meta property="og:description" content="${escapeHTML(description)}" />`,
     `<meta property="og:url" content="${escapeHTML(url)}" />`,
     image ? `<meta property="og:image" content="${escapeHTML(image)}" />` : "",
-    `<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}" />`
+    image ? `<meta property="og:image:alt" content="${escapeHTML(name)}" />` : "",
+    `<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}" />`,
+    `<meta name="twitter:title" content="${escapeHTML(title)}" />`,
+    `<meta name="twitter:description" content="${escapeHTML(description)}" />`,
+    image ? `<meta name="twitter:image" content="${escapeHTML(image)}" />` : ""
   ].filter(Boolean).join("\n  ");
   return { title, description, tags };
 }

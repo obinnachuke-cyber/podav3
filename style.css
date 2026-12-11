@@ -3353,7 +3353,7 @@ button.card-link {
 .ops-row__cta:hover, .ops-row__cta:focus-visible { text-decoration-color: var(--text); outline: none; }
 
 /* Compact homepage signup row (once here, once in the footer — no
-   large "Get the Market Note by email" band). */
+   large "Sign up to hear about the next drop & updates" band). */
 .home-signup-bar {
   display: flex;
   flex-wrap: wrap;
@@ -4629,8 +4629,9 @@ html.pd-lock { overflow: hidden; }
 .sae__ig:hover, .sae__ig:focus-visible { background: var(--text); color: var(--bg); }
 .sae__credit { margin: 0; font-size: 12px; color: var(--text-dim); }
 /* "more": small, quiet, at the right end of the links row. */
+.sae__tools { margin-left: auto; display: inline-flex; align-items: center; gap: 14px; }
 .sae__more {
-  margin-left: auto; padding: 8px 0 8px 12px; min-height: 36px;
+  margin-left: 0; padding: 8px 0 8px 12px; min-height: 36px;
   background: none; border: 0; cursor: pointer;
   font: inherit; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
   color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px;
@@ -4641,13 +4642,6 @@ html.pd-lock { overflow: hidden; }
 .sae__insights[hidden] { display: none; }
 .sae__insights-text { margin: 0; font-size: 14px; line-height: 1.65; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
 .sae__more--close { margin: 8px 0 0; padding-left: 0; }
-.sae__join { max-width: 440px; }
-.sae__join-title { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
-.sae__join-sub { margin: 0 0 12px; font-size: 13px; line-height: 1.45; color: var(--text-dim); }
-.sae__join .subscribe-form { max-width: none; }
-.sae__join .subscribe-form__row { flex-wrap: nowrap; }
-.sae__join .subscribe-form__email { font-size: 16px; padding: 11px 12px; }
-.sae__join .subscribe-form__submit { padding: 0 18px; white-space: nowrap; }
 .sae__fine { margin: 0; max-width: 62ch; font-size: 11px; line-height: 1.55; color: var(--text-faint); }
 .sae__fine a { color: inherit; text-decoration: underline; }
 
@@ -4695,3 +4689,15 @@ body.shop-empty-page { background: var(--bg-box); }
    after four seconds. A noscript rule in the page shows it at once. */
 .sae-static { opacity: 0; animation: sae-static-in 0.01s 4s forwards; }
 @keyframes sae-static-in { to { opacity: 1; } }
+
+/* The page name at the top of a page: small, grey, set like the Feed tabs (ALL INDEX NOTES UPDATES). */
+.page-name {
+  margin: 0 0 16px;
+  font-family: var(--font);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}

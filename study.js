@@ -80,6 +80,37 @@
     panel.addEventListener("keydown", e => { if (e.key === "Escape") { set(false); more.focus(); } });
   }
 
+  // "share" opens the phone's share sheet, so the link goes straight to Messages
+  // or any app. Where there is no share sheet it copies the link instead. The link
+  // is the entry's own address, whose preview card the server writes.
+  function bindShare(page, study, handle) {
+    const btn = page.querySelector("#saeShare");
+    if (!btn) return;
+    const url = study.slug && study.status === "published"
+      ? `${window.location.origin}/index/${encodeURIComponent(study.slug)}`
+      : window.location.href;
+    const name = handle && (!study.title || String(study.title).replace(/^@+/, "").toLowerCase() === handle.toLowerCase())
+      ? "@" + handle : (study.title || "poda Index");
+    let timer = null;
+    function say(text) {
+      btn.textContent = text;
+      clearTimeout(timer);
+      timer = setTimeout(() => { btn.textContent = "share"; }, 2200);
+    }
+    async function copy() {
+      try { await navigator.clipboard.writeText(url); say("link copied"); }
+      catch (e) { window.prompt("Copy this link", url); }
+    }
+    btn.addEventListener("click", async () => {
+      if (navigator.share) {
+        try { await navigator.share({ title: `${name} · poda Index`, url }); }
+        catch (e) { if (!e || e.name !== "AbortError") await copy(); }
+        return;
+      }
+      await copy();
+    });
+  }
+
   async function load() {
     const page = document.getElementById("studyPage");
     const status = document.getElementById("studyStatus");
@@ -143,17 +174,15 @@
             ${goHref ? `<a class="sae__ig" href="${esc(goHref)}" target="_blank" rel="noopener">@${esc(handle)} <span>on Instagram ↗</span></a>` : ""}
             ${postHref ? `<a class="sae__ig" href="${esc(postHref)}" target="_blank" rel="noopener"><span>View the post ↗</span></a>` : ""}
             ${credit ? `<p class="sae__credit">Images: ${esc(credit)}</p>` : ""}
-            ${insights ? `<button type="button" class="sae__more" id="saeMore" aria-expanded="false" aria-controls="saeInsights">more</button>` : ""}
+            <span class="sae__tools">
+              <button type="button" class="sae__more" id="saeShare">share</button>
+              ${insights ? `<button type="button" class="sae__more" id="saeMore" aria-expanded="false" aria-controls="saeInsights">more</button>` : ""}
+            </span>
           </div>
           ${insights ? `<div class="sae__insights" id="saeInsights" role="region" aria-label="More about ${esc(study.title || "this entry")}" hidden>
             <p class="sae__insights-text">${esc(insights)}</p>
             <button type="button" class="sae__more sae__more--close" id="saeLess">close</button>
           </div>` : ""}
-          <div class="sae__join">
-            <p class="sae__join-title">Market Notes by email</p>
-            <p class="sae__join-sub">Short notes on what is moving in fashion and retail.</p>
-            <div data-poda-subscribe="index"></div>
-          </div>
           <p class="sae__fine">poda features brands it finds interesting. It does not sell their pieces and is not affiliated with them unless it says so.${removeHref ? ` Own this work? <a href="${esc(removeHref)}">Ask us to remove it</a>.` : ""}</p>
         </footer>` : "";
 
@@ -179,12 +208,7 @@
       </article>`;
     bindLightbox(page.querySelector("#studyGrid"), images, captions);
     bindInsights(page);
-    const slot = page.querySelector("[data-poda-subscribe]");
-    if (slot && window.PodaSubscribe && typeof window.PodaSubscribe.mount === "function") {
-      // Take the attribute off so the page's own auto-mount does not add a second form.
-      slot.removeAttribute("data-poda-subscribe");
-      window.PodaSubscribe.mount(slot, { source: "index", compact: true });
-    }
+    bindShare(page, study, handle);
   }
 
   load();

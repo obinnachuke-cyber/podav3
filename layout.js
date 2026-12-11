@@ -168,7 +168,7 @@
         </nav>
       </div>
       <div class="footer-signup">
-        <span class="footer-tag">Get the Market Note by email</span>
+        <span class="footer-tag">Sign up to hear about the next drop &amp; updates</span>
         <div data-poda-subscribe="footer"></div>
       </div>
       <div class="footer-bottom">
