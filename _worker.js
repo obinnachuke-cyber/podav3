@@ -2115,7 +2115,7 @@ async function serveIndexEntry(request, env, url, key) {
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHTML(head.title)}</title>`)
     .replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${escapeHTML(head.description)}" />`)
     .replace(/<\/head>/i, `  ${head.tags}\n</head>`)
-    .replace(/<p class="status-message" id="studyStatus">[\s\S]*?<\/p>/i, () => `<div id="studyStatus">\n      ${indexStaticBody(entry)}\n    </div>`);
+    .replace(/<p class="status-message" id="studyStatus">[\s\S]*?<\/p>/i, () => `<div id="studyStatus" class="sae-static">\n      ${indexStaticBody(entry)}\n    </div>\n    <noscript><style>.sae-static{opacity:1!important;animation:none!important}</style></noscript>`);
   const headers = new Headers(res.headers);
   headers.delete("content-length");
   headers.set("content-type", "text/html; charset=utf-8");
