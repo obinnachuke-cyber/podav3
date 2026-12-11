@@ -21,8 +21,12 @@
       <h1 class="login-title">poda</h1>
       <p class="login-sub">Admin sign in</p>
       <label class="field field--full">
+        <span>Email</span>
+        <input type="email" id="loginUsername" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+      </label>
+      <label class="field field--full">
         <span>Password</span>
-        <input type="password" id="loginPassword" autocomplete="current-password" required autofocus />
+        <input type="password" id="loginPassword" name="password" autocomplete="current-password" required autofocus />
       </label>
       <p class="login-error" id="loginError" hidden></p>
       <button type="submit" class="btn btn--primary" id="loginBtn">Sign in</button>

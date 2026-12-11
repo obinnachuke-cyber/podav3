@@ -1536,11 +1536,18 @@ function bindAuthEvents() {
   const loginForm = document.getElementById("loginForm");
   const loginError = document.getElementById("loginError");
 
+  // Pre-fill the username so the saved login is always the admin account.
+  const loginUsername = document.getElementById("loginUsername");
+  if (loginUsername && !loginUsername.value) loginUsername.value = window.PODA_ADMIN_EMAIL || "";
+
   loginForm.addEventListener("submit", async event => {
     event.preventDefault();
     loginError.hidden = true;
 
-    const email = window.PODA_ADMIN_EMAIL;
+    // The email field exists so a password manager can save the login.
+    // It is pre-filled with the admin email; fall back to the config value if cleared.
+    const typed = document.getElementById("loginUsername").value.trim();
+    const email = typed || window.PODA_ADMIN_EMAIL;
     const password = document.getElementById("loginPassword").value;
     const button = document.getElementById("loginBtn");
 
