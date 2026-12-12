@@ -780,10 +780,14 @@
       const iso = s.date || s.createdAt;
       entries.push({
         type: "lookbook", ext: "idx", iso, date: ts(iso), study: s,
+        // Entries carry a day, not a time. Within a day, the later-added entry has
+        // the higher releaseOrder, and one without an order is the newest.
+        order: s.releaseOrder == null ? Infinity : Number(s.releaseOrder) || 0,
         name: `index${s.studyNumber ? "_" + pad(s.studyNumber, 2) : ""}_${fileSlug(s.title, 30) || "untitled"}.idx`
       });
     });
-    entries.sort((a, b) => b.date - a.date);
+    // Newest first. Same-day Index entries fall back to the order they were added.
+    entries.sort((a, b) => (b.date - a.date) || ((b.order || 0) === (a.order || 0) ? 0 : (b.order || 0) > (a.order || 0) ? 1 : -1));
     entries.forEach(e => { e.isNew = seenMs != null && e.date > seenMs; });
     return entries;
   }
