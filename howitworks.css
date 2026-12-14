@@ -157,3 +157,7 @@ body.hiw-page { background: var(--bg-box); }
   .hiw { padding-top: 20px; }
   .hiw .apply-card__body { padding: 18px 16px 16px; }
 }
+
+/* Smaller email text. Touch screens keep 16px, below which iOS zooms in on focus. */
+.hiw-interest__input { font-size: 13px; padding: 8px 12px; }
+@media (pointer: coarse) { .hiw-interest__input { font-size: 16px; } }
