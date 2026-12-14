@@ -54,6 +54,21 @@
 
   let pendingPhotos = Promise.resolve();   // photos still being shrunk
 
+  // Someone who left their email on /how-it-works arrives with it already
+  // answered. The handoff lives in sessionStorage, never in the URL, and is
+  // gone when the tab closes.
+  const HANDOFF_KEY = "poda_interest";
+  let handoff = null;
+  try { handoff = JSON.parse(sessionStorage.getItem(HANDOFF_KEY) || "null"); } catch (e) { handoff = null; }
+  if (handoff && typeof handoff.email === "string" && EMAIL_RE.test(handoff.email)) {
+    state.email = handoff.email;
+    if (["closet", "store", "brand"].includes(handoff.category)) { state.type = handoff.category; state.prefillType = true; }
+  } else {
+    handoff = null;
+  }
+  let handoffMarked = false;
+  function clearHandoff() { try { sessionStorage.removeItem(HANDOFF_KEY); } catch (e) { /* ignore */ } handoff = null; }
+
   const STEPS = ["type", "name", "email", "instagram", "photos"];
   const TYPES = [
     { key: "closet", label: "Personal closet" },
@@ -348,6 +363,15 @@
   }
 
   function show(name, { focus = true } = {}) {
+    // The type was already chosen on /how-it-works: skip that question once.
+    // Going Back from the next screen still shows it, with the choice marked.
+    if (name === "type" && state.prefillType) { state.prefillType = false; name = "name"; }
+    // First step past the intro for a visitor who registered interest: record "started".
+    if (handoff && handoff.token && !handoffMarked && name !== "intro" && name !== "sent") {
+      handoffMarked = true;
+      try { Promise.resolve(sb.rpc("supplier_interest_started", { p_token: handoff.token })).catch(() => {}); } catch (e) { /* ignore */ }
+    }
+    if (name === "sent") clearHandoff();
     state.screen = name;
     root.dataset.screen = name;
     root.innerHTML = screens[name]();

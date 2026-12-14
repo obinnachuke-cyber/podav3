@@ -59,6 +59,7 @@ const INCLUDE = [
 
   "casestudy.js",
   "howitworks.js",
+  "howitworks.interest.js",
   "script.js",
   "tz.js",
   "finance.js",

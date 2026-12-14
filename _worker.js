@@ -2839,6 +2839,105 @@ async function runDueReminders(env) {
   }
 }
 
+/* ------------------------------------------------------------
+   Supplier interest (/how-it-works). Public, no account.
+   The Worker is the only caller of the two database functions, using the
+   service role key that never leaves this file. The browser gets back only
+   an opaque token it can hand to the application page. It never gets the
+   prospect, the stage or whether a referral matched.
+   ------------------------------------------------------------ */
+async function readSmallJson(request, maxBytes) {
+  try {
+    const raw = await request.text();
+    if (raw.length > maxBytes) return null;
+    const body = JSON.parse(raw);
+    return body && typeof body === "object" && !Array.isArray(body) ? body : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function callServiceRpc(env, name, args) {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers: serviceHeaders(env),
+    body: JSON.stringify(args)
+  });
+  if (!res.ok) throw new Error(`${name} failed with ${res.status}`);
+  return res.json();
+}
+
+async function publicIntakeGate(request, env) {
+  if (request.method !== "POST") return json(405, { error: "Method not allowed." });
+  if (!isSameOrigin(request)) return json(403, { error: "Forbidden." });
+  if (env.SUBMIT_LIMITER) {
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const { success } = await env.SUBMIT_LIMITER.limit({ key: ip });
+    if (!success) return json(429, { error: "Too many attempts. Please try again in a minute." });
+  }
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return json(503, { error: "Not available right now." });
+  return null;
+}
+
+async function handleSupplierInterest(request, env) {
+  const blocked = await publicIntakeGate(request, env);
+  if (blocked) return blocked;
+
+  const body = await readSmallJson(request, 2048);
+  if (!body) return json(400, { error: "Invalid request." });
+
+  // Bots: a filled hidden field, or a form answered faster than a person can.
+  // They get a normal-looking answer and nothing is stored.
+  const tooFast = Number(body.ms) < 700;
+  if (String(body.website || "").trim() || tooFast) return json(200, { ok: true });
+
+  const email = String(body.email || "").trim();
+  if (!email || email.length > 200 || !EMAIL_RE.test(email)) {
+    return json(400, { error: "Enter a valid email address." });
+  }
+  const category = ["closet", "store", "brand"].includes(body.category) ? body.category : null;
+  const ref = /^[A-Za-z0-9]{20}$/.test(String(body.ref || "")) ? String(body.ref) : null;
+  const hint = body.source === "direct" ? "direct" : "organic";
+
+  try {
+    let result;
+    try {
+      result = await callServiceRpc(env, "register_supplier_interest", { p_email: email, p_category: category, p_ref: ref, p_source_hint: hint });
+    } catch (e) {
+      // Two identical first submissions at once can collide on the unique email. Once more settles it.
+      result = await callServiceRpc(env, "register_supplier_interest", { p_email: email, p_category: category, p_ref: ref, p_source_hint: hint });
+    }
+    if (!result || result.ok !== true) {
+      if (result && result.error === "invalid_email") return json(400, { error: "Enter a valid email address." });
+      if (result && result.error === "busy") return json(429, { error: "Too many right now. Please try again shortly." });
+      return json(500, { error: "Could not save. Please try again." });
+    }
+    return json(200, { ok: true, token: result.token, category: result.category || null });
+  } catch (e) {
+    console.error("Supplier interest failed:", e && e.message);
+    return json(500, { error: "Could not save. Please try again." });
+  }
+}
+
+// A visit to a prospect's own link. Resolved here, server side. The answer is
+// only whether the link was valid, so nothing about the prospect leaks.
+async function handleReferralVisit(request, env) {
+  const blocked = await publicIntakeGate(request, env);
+  if (blocked) return blocked;
+  const body = await readSmallJson(request, 512);
+  if (!body) return json(400, { error: "Invalid request." });
+  const ref = /^[A-Za-z0-9]{20}$/.test(String(body.ref || "")) ? String(body.ref) : null;
+  const session = /^[A-Za-z0-9_-]{8,64}$/.test(String(body.session || "")) ? String(body.session) : null;
+  if (!ref) return json(200, { valid: false });
+  try {
+    const out = await callServiceRpc(env, "record_referral_visit", { p_ref: ref, p_session: session });
+    return json(200, { valid: !!(out && out.valid) });
+  } catch (e) {
+    console.error("Referral visit failed:", e && e.message);
+    return json(200, { valid: false });
+  }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runDueReminders(env));
@@ -2877,6 +2976,8 @@ export default {
     if (url.pathname === "/api/stripe-webhook") return handleStripeWebhook(request, env, ctx);
     if (url.pathname === "/api/order-shipped") return handleOrderShipped(request, env);
     if (url.pathname === "/api/order-refund") return handleOrderRefund(request, env);
+    if (url.pathname === "/api/supplier-interest") return handleSupplierInterest(request, env);
+    if (url.pathname === "/api/referral-visit") return handleReferralVisit(request, env);
 
     // /join/<code> is the short invite link. The URL stays as typed; the
     // seller page reads the code from the path.
