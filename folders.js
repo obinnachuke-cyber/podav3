@@ -1242,6 +1242,12 @@
           <section class="ff-bmain">
             <div class="ff-looking">
               <h2 class="ff-looking__h"><span class="ff-looking__w" data-ff-swap>items</span> we’re looking at</h2>
+              <div class="ff-looking__nav" role="group" aria-label="What we’re looking at">
+                <span class="ff-looking__lead">take a look</span>
+                <button type="button" data-ff-word="0" class="on" aria-pressed="true">items →</button>
+                <button type="button" data-ff-word="1" aria-pressed="false">brands →</button>
+                <button type="button" data-ff-word="2" aria-pressed="false">trends →</button>
+              </div>
             </div>
             ${buildingFeedHTML(entries, folder)}
           </section>
@@ -1261,21 +1267,31 @@
   }
 
   // "items / brands / trends we're looking at": the first word swaps out on a
-  // loop. Stops itself once the heading leaves the page; holds still for
-  // visitors who ask for reduced motion.
+  // loop. The three arrows beside it jump to a word and stop the loop. Stops
+  // itself once the heading leaves the page; holds still for visitors who ask
+  // for reduced motion.
   function startLookingSwap(mount) {
     const el = mount.querySelector("[data-ff-swap]");
-    if (!el || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    if (!el) return;
     const words = ["items", "brands", "trends"];
+    const nav = mount.querySelectorAll("[data-ff-word]");
     let i = 0;
-    const timer = setInterval(() => {
+    let timer = null;
+    const show = n => {
+      i = n;
+      el.textContent = words[i];
+      nav.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-pressed", String(k === i)); });
+    };
+    nav.forEach((b, k) => b.addEventListener("click", () => {
+      clearInterval(timer);
+      el.classList.remove("is-out");
+      show(k);
+    }));
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    timer = setInterval(() => {
       if (!document.body.contains(el)) { clearInterval(timer); return; }
       el.classList.add("is-out");
-      setTimeout(() => {
-        i = (i + 1) % words.length;
-        el.textContent = words[i];
-        el.classList.remove("is-out");
-      }, 260);
+      setTimeout(() => { if (el.classList.contains("is-out")) { show((i + 1) % words.length); el.classList.remove("is-out"); } }, 260);
     }, 2200);
   }
 
