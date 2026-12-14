@@ -1241,12 +1241,11 @@
           </div>`}
           <section class="ff-bmain">
             <div class="ff-looking">
-              <h2 class="ff-looking__h"><span class="ff-looking__w" data-ff-swap>items</span> we’re looking at</h2>
+              <h2 class="ff-looking__h">take a look at the <span class="ff-looking__w" data-ff-swap>items</span> we’re looking at</h2>
               <div class="ff-looking__nav" role="group" aria-label="What we’re looking at">
-                <span class="ff-looking__lead">take a look at the</span>
-                <button type="button" data-ff-word="0" class="on" aria-pressed="true">items →</button>
-                <button type="button" data-ff-word="1" aria-pressed="false">brands →</button>
-                <button type="button" data-ff-word="2" aria-pressed="false">trends →</button>
+                <button type="button" data-ff-word="0" class="on" aria-pressed="true" aria-label="items">→</button>
+                <button type="button" data-ff-word="1" aria-pressed="false" aria-label="brands">→</button>
+                <button type="button" data-ff-word="2" aria-pressed="false" aria-label="trends">→</button>
               </div>
             </div>
             ${buildingFeedHTML(entries, folder)}
@@ -1282,17 +1281,22 @@
       el.textContent = words[i];
       nav.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-pressed", String(k === i)); });
     };
-    nav.forEach((b, k) => b.addEventListener("click", () => {
+    const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const run = () => {
       clearInterval(timer);
+      if (still) return;
+      timer = setInterval(() => {
+        if (!document.body.contains(el)) { clearInterval(timer); return; }
+        el.classList.add("is-out");
+        setTimeout(() => { if (el.classList.contains("is-out")) { show((i + 1) % words.length); el.classList.remove("is-out"); } }, 260);
+      }, 2200);
+    };
+    nav.forEach((b, k) => b.addEventListener("click", () => {
       el.classList.remove("is-out");
       show(k);
+      run();                                                  // the loop carries on from the word picked
     }));
-    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    timer = setInterval(() => {
-      if (!document.body.contains(el)) { clearInterval(timer); return; }
-      el.classList.add("is-out");
-      setTimeout(() => { if (el.classList.contains("is-out")) { show((i + 1) % words.length); el.classList.remove("is-out"); } }, 260);
-    }, 2200);
+    run();
   }
 
   // Old links such as folder.html?id=…#updates (from the Inbox) now open the

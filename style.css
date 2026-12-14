@@ -4584,12 +4584,12 @@ html.pd-lock { overflow: hidden; }
 .ff-soon__su .subscribe-form__consent input { width: 13px; height: 13px; min-width: 0; min-height: 0; padding: 0; margin: 0; }
 .ff-soon__su .subscribe-form__message { margin: 8px 0 0; }
 /* Heading above the feed: says what the Index tiles are. */
-.ff-looking { margin: 0 0 18px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 24px; }
+.ff-looking { margin: 0 0 18px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; }
 .ff-looking__h { margin: 0 0 6px; font-family: var(--font-serif); font-weight: 600; font-size: clamp(1.36rem, 3.2vw, 2rem); letter-spacing: -0.02em; line-height: 1.1; font-variation-settings: "opsz" 144; color: var(--text); }
 /* three compact arrows beside the heading, same type as the feed filters */
 .ff-looking__nav { display: flex; gap: 6px 14px; align-items: baseline; font-family: var(--font); font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 .ff-looking__nav button { appearance: none; padding: 0 0 3px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--text-faint); cursor: pointer; }
-.ff-looking__lead { color: var(--text-dim); padding-bottom: 3px; }
+.ff-looking__nav button { font-size: 16px; line-height: 1; color: var(--text-dim); }
 .ff-looking__nav button.on { color: var(--text); border-bottom-color: var(--accent); }
 /* the swapping first word: white on a blue highlight */
 .ff-looking__w { display: inline-block; padding: 0 0.16em 0.06em; margin-right: 0.04em; background: var(--accent); color: #fff; transition: opacity 0.26s ease, transform 0.26s ease; }
