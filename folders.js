@@ -1243,7 +1243,7 @@
             <div class="ff-looking">
               <h2 class="ff-looking__h"><span class="ff-looking__w" data-ff-swap>items</span> we’re looking at</h2>
               <div class="ff-looking__nav" role="group" aria-label="What we’re looking at">
-                <span class="ff-looking__lead">take a look</span>
+                <span class="ff-looking__lead">take a look at the</span>
                 <button type="button" data-ff-word="0" class="on" aria-pressed="true">items →</button>
                 <button type="button" data-ff-word="1" aria-pressed="false">brands →</button>
                 <button type="button" data-ff-word="2" aria-pressed="false">trends →</button>
