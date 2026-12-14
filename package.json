@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "description": "Dev-only build tooling for the Poda Market Note Publishing Studio (Tiptap editor). Not part of the deployed site — only the committed output of `npm run build:editor` (poda-editor.bundle.js) ships. The site itself has no build pipeline; see build.js and README.md.",
   "scripts": {
-    "build:editor": "node scripts/build-editor.js"
+    "build:editor": "node scripts/build-editor.js",
+    "test:dashboard": "node scripts/test-dashboard-core.js"
   },
   "devDependencies": {
     "@tiptap/core": "^2.11.5",

@@ -2799,3 +2799,109 @@ body.admin-body { overflow-x: clip; }
 .inv-mini__btn.is-cover { outline: 2px solid var(--accent); outline-offset: -2px; }
 .inv-mini__btn span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 7px; letter-spacing: 0.08em; text-transform: uppercase; background: var(--accent); color: #fff; }
 .inv-photo[draggable="true"] { cursor: grab; }
+
+/* ============================================================
+   Dashboard (dashboard.js). Prefix dash-.
+   ============================================================ */
+.dash { max-width: 1500px; }
+.dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.dash-h { margin: 2px 0 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.dash-eyebrow { display: block; font-family: "Courier New", monospace; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+.dash-head__r { text-align: right; }
+.dash-sec { margin: 26px 0 8px; }
+.dash-source { margin: 6px 0 0; font-family: "Courier New", monospace; font-size: 10px; letter-spacing: 0.04em; color: var(--text-faint); }
+.dash-reason { margin: 6px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--text-dim); }
+.dash-empty { padding: 18px; border: 1px dashed var(--border-light); color: var(--text-dim); font-size: 13.5px; line-height: 1.5; }
+.dash-card-box { padding: 14px 16px; background: #fff; border: 1px solid var(--border); }
+.dash-two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; }
+
+.dash-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.dash-tile { padding: 14px 14px 12px; background: #fff; border: 1px solid var(--border); min-width: 0; }
+.dash-big { margin: 8px 0 2px; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.dash-big small { font-size: 13px; font-weight: 400; color: var(--text-faint); }
+.dash-bar { height: 5px; margin: 10px 0 9px; background: #eceae4; }
+.dash-bar i { display: block; height: 100%; background: var(--accent); }
+.dash-pill { display: inline-block; padding: 3px 7px; font-family: "Courier New", monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.p-grn { background: #e3f3e9; color: #2f7d4f; } .p-amb { background: #fbf1de; color: #a06612; }
+.p-red { background: #fbe9e6; color: #b4382c; } .p-grey { background: #ececec; color: #666; }
+.dash-pace { margin-left: 4px; font-family: "Courier New", monospace; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+.dash-rows { margin-top: 8px; font-size: 12px; }
+.dash-rows summary { cursor: pointer; color: var(--text-dim); }
+.dash-rows ul { margin: 6px 0 0; padding-left: 16px; max-height: 160px; overflow: auto; }
+
+.dash-funnel { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); background: #fff; border: 1px solid var(--border); }
+.dash-funnel > div { padding: 12px 8px; text-align: center; border-right: 1px solid var(--border); }
+.dash-funnel > div:last-child { border-right: 0; }
+.dash-funnel b, .dash-strip b { display: block; margin-top: 6px; font-size: 22px; }
+.dash-funnel small, .dash-strip small { display: block; margin-top: 2px; font-size: 10.5px; color: var(--text-faint); }
+.dash-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px; }
+
+.dash-queue { list-style: none; margin: 0; padding: 0; }
+.dash-queue li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.dash-queue li:last-child { border-bottom: 0; }
+.dash-n { font-family: "Courier New", monospace; font-weight: 700; color: var(--text-faint); }
+.dash-n--on { color: var(--text); }
+.dash-link { padding: 0; border: 0; background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-light); text-underline-offset: 3px; }
+.dash-link:hover, .dash-link:focus-visible { color: var(--accent); outline: none; }
+.dash-verdict { list-style: none; margin: 8px 0; padding: 0; font-size: 13.5px; line-height: 1.5; }
+.dash-verdict b { display: block; font-family: "Courier New", monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+.dash-actions { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; }
+.dash-debug { display: block; margin-top: 28px; font-size: 12px; color: var(--text-dim); }
+.dash-debug span { color: var(--text-faint); }
+
+.dash-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
+.dash-toolbar input, .dash-toolbar select { min-height: 36px; padding: 0 10px; border: 1px solid var(--border-light); background: #fff; font: inherit; font-size: 13px; }
+.dash-side { margin: 6px 0 12px; font-family: "Courier New", monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+.dash-sidelist { margin: 0 0 12px; padding: 8px 12px; list-style: none; background: #fff; border: 1px solid var(--border); font-size: 13px; }
+.dash-sidelist li { padding: 3px 0; } .dash-sidelist span { color: var(--text-faint); margin-left: 8px; }
+.dash-panel { margin: 0 0 12px; padding: 14px 16px; background: #fff; border: 1px solid var(--border); }
+.dash-panel textarea, .dash-field textarea { width: 100%; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border-light); font: inherit; font-size: 13px; }
+.dash-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 10px 0; }
+.dash-form label, .dash-field { display: block; font-family: "Courier New", monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
+.dash-form input, .dash-form select { display: block; width: 100%; min-height: 36px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--border-light); background: #fff; font: inherit; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.dash-wide { grid-column: 1 / -1; }
+
+/* The board: columns scroll vertically, the board scrolls sideways, headers stay put. */
+.dash-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(212px, 1fr); gap: 8px; overflow-x: auto; padding-bottom: 12px; align-items: start; }
+.dash-col { background: var(--bg-box); min-width: 0; }
+.dash-col__h { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 10px 8px; background: var(--bg-box); border-bottom: 1px solid var(--border); font-size: 13px; }
+.dash-col__h small { grid-column: 1 / -1; font-family: "Courier New", monospace; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+.dash-col__n { font-family: "Courier New", monospace; font-weight: 700; }
+.dash-col__b { display: grid; gap: 6px; padding: 8px; max-height: 68vh; overflow-y: auto; }
+.dash-col__empty { margin: 4px 2px; font-size: 12px; color: var(--text-faint); }
+.dash-card { position: relative; padding: 10px 10px 9px 13px; background: #fff; border: 1px solid var(--border); cursor: pointer; }
+.dash-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: transparent; }
+.dash-card--amber::before { background: #d9962b; } .dash-card--red::before { background: #c2402f; }
+.dash-card:hover, .dash-card:focus-visible { border-color: var(--text); outline: none; }
+.dash-card__handle { display: block; font-weight: 700; font-size: 14.5px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.dash-card__row { display: flex; justify-content: space-between; gap: 6px; margin: 5px 0 3px; align-items: center; }
+.dash-lane { padding: 1px 6px; border: 1px solid var(--border-light); font-family: "Courier New", monospace; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+.dash-card__days { font-family: "Courier New", monospace; font-size: 10.5px; color: var(--text-dim); }
+.dash-card__line { font-size: 12px; color: var(--text-dim); }
+.dash-card__next { margin-top: 3px; font-size: 12.5px; font-weight: 600; }
+.dash-card__index { display: inline-block; margin-top: 4px; font-family: "Courier New", monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+.dash-card__meta { margin-top: 3px; font-size: 11px; color: var(--text-faint); }
+.dash-flag { padding: 1px 5px; background: #fbf1de; color: #a06612; font-family: "Courier New", monospace; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+.dash-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(21, 21, 26, 0.28); }
+.dash-drawer { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); padding: 18px 20px 40px; overflow-y: auto; background: #fff; border-left: 1px solid var(--border-light); }
+.dash-drawer__top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dash-drawer__handle { font-size: 20px; font-weight: 700; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+.dash-block { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.dash-block > b { display: block; margin-bottom: 8px; font-family: "Courier New", monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.dash-msg { margin-bottom: 10px; }
+.dash-msg pre { margin: 4px 0 6px; padding: 8px 10px; background: var(--bg-box); font: inherit; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dash-timeline { list-style: none; margin: 0 0 10px; padding: 0; font-size: 13px; }
+.dash-timeline li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.dash-timeline small { display: block; color: var(--text-faint); }
+
+@media (max-width: 1100px) {
+  .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-two { grid-template-columns: 1fr; }
+  .dash-funnel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .dash-tiles { grid-template-columns: 1fr; }
+  .dash-board { grid-auto-columns: 78vw; }
+  .dash-head__r { text-align: left; }
+}

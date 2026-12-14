@@ -1242,7 +1242,7 @@
           <section class="ff-bmain">
             <div class="ff-looking">
               <h2 class="ff-looking__h">what we’re looking at</h2>
-              <p class="ff-looking__p"><strong>Index: items that we think reflect poda, not for sale.</strong> <a class="ff-inq" href="${esc(indexInquiryHref(folder, null))}">Inquire →</a></p>
+              <p class="ff-looking__p"><strong>Index: items that we think reflect poda, not for sale.</strong></p>
             </div>
             ${buildingFeedHTML(entries, folder)}
           </section>

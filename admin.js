@@ -371,7 +371,7 @@ function renderCurrentView() {
     release:   () => window.PodaRelease.renderCurrent(),
     releases:  () => window.PodaRelease.renderAll(),
     index:     () => window.PodaRelease.renderIndex(),
-    agents:    () => window.PodaAgents.render(),
+    dashboard: () => window.PodaDashboard.render(),
     supply:   () => window.PodaRelease.renderSupply(),
     subscribers: () => window.PodaRelease.renderSubscribersArea(),
     settings:  () => window.PodaRelease.renderSettings(),
