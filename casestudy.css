@@ -129,12 +129,12 @@ html { scroll-behavior: smooth; }
 .cs-cap--wide { grid-column: 1 / -1; }
 
 /* —— How I run poda (#agents) —— */
-/* White section: one illustration, four native dropdowns under the four figures.
-   The picture is cut so the figures sit over four equal columns. */
+/* White section: one illustration, five native dropdowns under the five figures.
+   The picture is cut so the figures sit over five equal columns. */
 .cs-agents { scroll-margin-top: calc(var(--header-h) + 12px); }
 .cs-agents .cs-sub { max-width: 58ch; }
 .cs-agents__art { display: block; width: 100%; height: auto; margin: 30px 0 0; }
-.cs-agents__list { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; list-style: none; }
+.cs-agents__list { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 0; list-style: none; }
 .cs-agent { min-width: 0; padding-inline: 8px; }
 .cs-agent__crop { display: none; width: 100%; height: auto; }
 .cs-agent summary { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 14px 4px 10px; text-align: center; cursor: pointer; list-style: none; }
@@ -162,6 +162,8 @@ html { scroll-behavior: smooth; }
   .cs-agents__art { display: none; }
   .cs-agents__list { grid-template-columns: 1fr 1fr; gap: 22px 12px; margin-top: 26px; }
   .cs-agent { padding-inline: 0; }
+  /* Five agents on two columns: centre the last one on its own row */
+  .cs-agent:last-child:nth-child(odd) { grid-column: 1 / -1; width: calc(50% - 6px); justify-self: center; }
   .cs-agent__crop { display: block; width: 60%; margin-inline: auto; }
   .cs-agent__name { font-size: 2rem; }
   .cs-caps { grid-template-columns: 1fr; }
