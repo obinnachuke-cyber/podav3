@@ -1243,9 +1243,9 @@
             <div class="ff-looking">
               <h2 class="ff-looking__h">take a look at the <span class="ff-looking__w" data-ff-swap>items</span> we’re looking at</h2>
               <div class="ff-looking__nav" role="group" aria-label="What we’re looking at">
-                <button type="button" data-ff-word="0" class="on" aria-pressed="true" aria-label="items">→</button>
-                <button type="button" data-ff-word="1" aria-pressed="false" aria-label="brands">→</button>
-                <button type="button" data-ff-word="2" aria-pressed="false" aria-label="trends">→</button>
+                <button type="button" data-ff-word="0" class="on" aria-pressed="true" aria-label="items">↓</button>
+                <button type="button" data-ff-word="1" aria-pressed="false" aria-label="brands">↓</button>
+                <button type="button" data-ff-word="2" aria-pressed="false" aria-label="trends">↓</button>
               </div>
             </div>
             ${buildingFeedHTML(entries, folder)}
@@ -1281,6 +1281,18 @@
       el.textContent = words[i];
       nav.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-pressed", String(k === i)); });
     };
+    // Lock the highlight to the widest word so the text around it never moves.
+    const lock = () => {
+      el.style.minWidth = "";
+      const keep = el.textContent;
+      let widest = 0;
+      words.forEach(w => { el.textContent = w; widest = Math.max(widest, el.getBoundingClientRect().width); });
+      el.textContent = keep;
+      el.style.minWidth = Math.ceil(widest) + "px";
+    };
+    lock();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(lock);
+    window.addEventListener("resize", () => { if (document.body.contains(el)) lock(); });
     const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const run = () => {
       clearInterval(timer);
