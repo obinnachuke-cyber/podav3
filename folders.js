@@ -1241,8 +1241,7 @@
           </div>`}
           <section class="ff-bmain">
             <div class="ff-looking">
-              <h2 class="ff-looking__h">what we’re looking at</h2>
-              <p class="ff-looking__p"><strong>Index: items that we think reflect poda, not for sale.</strong></p>
+              <h2 class="ff-looking__h"><span class="ff-looking__w" data-ff-swap>items</span> we’re looking at</h2>
             </div>
             ${buildingFeedHTML(entries, folder)}
           </section>
@@ -1256,8 +1255,28 @@
     if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "folder-" + folder.id, compact: true, button: "notify me →" });
     bindFeedUI(mount);
     startCountdown(mount, skew);
+    startLookingSwap(mount);
     markSeen(folder.id);
     markSeen("feed:" + folder.id);
+  }
+
+  // "items / brands / trends we're looking at": the first word swaps out on a
+  // loop. Stops itself once the heading leaves the page; holds still for
+  // visitors who ask for reduced motion.
+  function startLookingSwap(mount) {
+    const el = mount.querySelector("[data-ff-swap]");
+    if (!el || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    const words = ["items", "brands", "trends"];
+    let i = 0;
+    const timer = setInterval(() => {
+      if (!document.body.contains(el)) { clearInterval(timer); return; }
+      el.classList.add("is-out");
+      setTimeout(() => {
+        i = (i + 1) % words.length;
+        el.textContent = words[i];
+        el.classList.remove("is-out");
+      }, 260);
+    }, 2200);
   }
 
   // Old links such as folder.html?id=…#updates (from the Inbox) now open the

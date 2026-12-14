@@ -4586,8 +4586,10 @@ html.pd-lock { overflow: hidden; }
 /* Heading above the feed: says what the Index tiles are. */
 .ff-looking { margin: 0 0 18px; }
 .ff-looking__h { margin: 0 0 6px; font-family: var(--font-serif); font-weight: 600; font-size: clamp(1.7rem, 4vw, 2.5rem); letter-spacing: -0.02em; line-height: 1.1; font-variation-settings: "opsz" 144; color: var(--text); }
-.ff-looking__p { margin: 0; font-family: var(--font); font-size: 11px; line-height: 1.6; letter-spacing: 0.02em; color: var(--text-dim); }
-.ff-looking__p strong { color: var(--text); font-weight: 700; }
+/* the swapping first word: white on a blue highlight */
+.ff-looking__w { display: inline-block; padding: 0 0.16em 0.06em; margin-right: 0.04em; background: var(--accent); color: #fff; transition: opacity 0.26s ease, transform 0.26s ease; }
+.ff-looking__w.is-out { opacity: 0; transform: translateY(-0.18em); }
+@media (prefers-reduced-motion: reduce) { .ff-looking__w { transition: none; } }
 .ff-ixc { min-width: 0; }
 .ff-ixc .ff-inq { margin: 6px 0 0; font-size: 9.5px; }
 .ff-bmain { margin-top: 36px; }
