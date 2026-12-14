@@ -130,3 +130,30 @@ body.hiw-page { background: var(--bg-box); }
 .hiw-interest__thanks:focus { outline: none; }
 .hiw-interest__continue { display: inline-flex; align-items: center; text-decoration: none; }
 @media (max-width: 480px) { .hiw-interest__continue { width: 100%; justify-content: center; } }
+
+/* ============================================================
+   Compact card. Everything, including the email field, fits in one
+   screen without scrolling on a laptop.
+   ============================================================ */
+.hiw { max-width: 620px; padding: 28px 0 40px; }
+.hiw .apply-card__body { padding: 20px 24px 18px; }
+.hiw-progress { margin-bottom: 16px; }
+.hiw-stage { min-height: 0; }
+.hiw-screen { gap: 16px; }
+.hiw-lede { font-size: clamp(19px, 3.6vw, 23px); line-height: 1.25; margin-bottom: 12px; }
+.hiw-sub { font-size: 12px; line-height: 1.7; }
+.hiw-list li { padding: 10px 0; font-size: 13px; }
+.hiw-controls { margin-top: 16px; }
+.hiw-interest { margin-top: 14px; padding-top: 12px; }
+.hiw-interest__label { margin-bottom: 6px; }
+.hiw-interest__input { padding: 9px 12px; }
+.hiw-cta { margin-top: 18px; }
+@media (min-width: 720px) {
+  .hiw-stage { min-height: 210px; }
+  .hiw-figure { flex: 0 0 30%; aspect-ratio: 1 / 1; max-height: 190px; }
+}
+@media (max-width: 719px) {
+  .hiw-figure { max-height: 110px; }
+  .hiw { padding-top: 20px; }
+  .hiw .apply-card__body { padding: 18px 16px 16px; }
+}
