@@ -1242,11 +1242,6 @@
           <section class="ff-bmain">
             <div class="ff-looking">
               <h2 class="ff-looking__h">take a look at the <span class="ff-looking__w" data-ff-swap>items</span> we’re looking at</h2>
-              <div class="ff-looking__nav" role="group" aria-label="What we’re looking at">
-                <button type="button" data-ff-word="0" class="on" aria-pressed="true" aria-label="items">↓</button>
-                <button type="button" data-ff-word="1" aria-pressed="false" aria-label="brands">↓</button>
-                <button type="button" data-ff-word="2" aria-pressed="false" aria-label="trends">↓</button>
-              </div>
             </div>
             ${buildingFeedHTML(entries, folder)}
           </section>
@@ -1265,23 +1260,15 @@
     markSeen("feed:" + folder.id);
   }
 
-  // "items / brands / trends we're looking at": the first word swaps out on a
-  // loop. The three arrows beside it jump to a word and stop the loop. Stops
-  // itself once the heading leaves the page; holds still for visitors who ask
-  // for reduced motion.
+  // "items / brands / trends we're looking at": the highlighted word swaps on
+  // a loop. The highlight is locked to the widest word so the text around it
+  // never moves. Stops itself once the heading leaves the page; holds still
+  // for visitors who ask for reduced motion.
   function startLookingSwap(mount) {
     const el = mount.querySelector("[data-ff-swap]");
     if (!el) return;
     const words = ["items", "brands", "trends"];
-    const nav = mount.querySelectorAll("[data-ff-word]");
     let i = 0;
-    let timer = null;
-    const show = n => {
-      i = n;
-      el.textContent = words[i];
-      nav.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-pressed", String(k === i)); });
-    };
-    // Lock the highlight to the widest word so the text around it never moves.
     const lock = () => {
       el.style.minWidth = "";
       const keep = el.textContent;
@@ -1293,22 +1280,16 @@
     lock();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(lock);
     window.addEventListener("resize", () => { if (document.body.contains(el)) lock(); });
-    const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const run = () => {
-      clearInterval(timer);
-      if (still) return;
-      timer = setInterval(() => {
-        if (!document.body.contains(el)) { clearInterval(timer); return; }
-        el.classList.add("is-out");
-        setTimeout(() => { if (el.classList.contains("is-out")) { show((i + 1) % words.length); el.classList.remove("is-out"); } }, 260);
-      }, 2200);
-    };
-    nav.forEach((b, k) => b.addEventListener("click", () => {
-      el.classList.remove("is-out");
-      show(k);
-      run();                                                  // the loop carries on from the word picked
-    }));
-    run();
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => {
+      if (!document.body.contains(el)) { clearInterval(timer); return; }
+      el.classList.add("is-out");
+      setTimeout(() => {
+        i = (i + 1) % words.length;
+        el.textContent = words[i];
+        el.classList.remove("is-out");
+      }, 260);
+    }, 2200);
   }
 
   // Old links such as folder.html?id=…#updates (from the Inbox) now open the
