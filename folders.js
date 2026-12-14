@@ -1380,6 +1380,7 @@
         mount.innerHTML = pageName + emptyShopHTML();
         const signup = mount.querySelector("[data-shop-signup]");
         if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "shop-empty", compact: true });
+        landed();
         return;
       }
       // The live page is the drop and nothing else. The updates, notes and
@@ -1391,7 +1392,11 @@
         footer: `<p class="shop-footer"><a class="product-link" href="archive.html">Past releases →</a></p>`
       });
       openPieceFromUrl();
+      landed();
     }
+
+    // The loading screen on index.html lifts once the first view is drawn.
+    function landed() { if (window.__landingReady) window.__landingReady(); }
 
     function schedule(upcoming, skew) {
       clearTimeout(timer);
@@ -1413,6 +1418,7 @@
         if (!mount.querySelector(".shop-page")) {
           mount.innerHTML = `<p class="status-message">Could not load Shop — try refreshing.</p>`;
         }
+        landed();
         timer = setTimeout(load, 30000); // transient failure: try again
         return;
       }
@@ -1519,6 +1525,7 @@
 
     if (showBuilding) {
       await bootBuilding(document.getElementById("buildingPage"), building, folders);
+      if (window.__landingReady) window.__landingReady();
       return;
     }
 
@@ -1526,6 +1533,7 @@
     bindFolderScene(homeEl);
     bindFolderDrag(homeEl);
     if (folders) bootHome(document.getElementById("homeFolders"));
+    if (window.__landingReady) window.__landingReady();
 
     // Waiting on a scheduled drop: reload at the drop moment, by the server's
     // clock, so a visitor on the folder homepage lands on the Shop.
@@ -1922,6 +1930,7 @@
         const homeEl = document.getElementById("landingHome");
         if (homeEl) homeEl.hidden = false;
         if (window.__landingResolve) window.__landingResolve();
+        if (window.__landingReady) window.__landingReady();
       });
       return;
     }

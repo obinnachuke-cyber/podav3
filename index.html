@@ -15,12 +15,27 @@
   <meta property="og:description" content="poda identifies what is moving, explains why it matters, and builds a store around its strongest expression." />
   <meta property="og:type" content="website" />
   <link rel="stylesheet" href="style.css" />
+  <!-- Loading screen: drawn at once so the page never shows its footer and
+       an empty Shop first. folders.js calls window.__landingReady() when the
+       first view is on screen; the timer below is the safety net. -->
+  <style>
+    .poda-loading { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: #fff; transition: opacity .35s ease, visibility .35s; }
+    .poda-loading img { width: 120px; height: auto; animation: podaPulse 1.4s ease-in-out infinite; }
+    .poda-loading.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+    @keyframes podaPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .poda-loading img { animation: none; } .poda-loading { transition: none; } }
+  </style>
   <!-- layout.js waits for this so the header and footer are drawn for the
        view that is chosen below. folders.js resolves it. -->
   <script>window.PODA_LANDING_READY = new Promise(function (resolve) { window.__landingResolve = resolve; });</script>
-  <noscript><style>#landingHome { display: block !important; }</style></noscript>
+  <noscript><style>#landingHome { display: block !important; } .poda-loading { display: none !important; }</style></noscript>
 </head>
 <body>
+  <div class="poda-loading" id="podaLoading" role="status" aria-label="Loading"><img src="logo-blue.png" alt="poda" /></div>
+  <script>
+    window.__landingReady = function () { var el = document.getElementById("podaLoading"); if (el) { el.classList.add("is-done"); setTimeout(function () { el.remove(); }, 700); } };
+    setTimeout(window.__landingReady, 8000);
+  </script>
   <!-- One address, two views, chosen by folders.js:
          - a release is in Shop  -> the Shop is the homepage
          - nothing is in Shop    -> the folder homepage below
