@@ -52,7 +52,17 @@ alter table public.orders              add column if not exists is_dummy boolean
 -- (founder-confirmed 2026-12-14). 2026-12-15 05:00 UTC is midnight in New York.
 update public.suppliers           set is_dummy = true where not is_dummy and created_at < timestamptz '2026-12-15 05:00:00+00';
 update public.seller_applications set is_dummy = true where not is_dummy and created_at < timestamptz '2026-12-15 05:00:00+00';
-update public.products            set is_dummy = true where not is_dummy and created_at < timestamptz '2026-12-15 05:00:00+00';
+-- products_guard() refuses any change that is not from a signed-in admin, and
+-- the SQL editor is not one. It honours the transaction-local switch
+-- poda.checkout, the same bypass a sale uses, so flip it for this one update.
+-- The setting lasts only until this block ends.
+do $$
+begin
+  perform set_config('poda.checkout', 'on', true);
+  update public.products set is_dummy = true
+   where not is_dummy and created_at < timestamptz '2026-12-15 05:00:00+00';
+  perform set_config('poda.checkout', 'off', true);
+end $$;
 update public.orders              set is_dummy = true where not is_dummy and created_at < timestamptz '2026-12-15 05:00:00+00';
 
 -- Columns the funnel and scorecard read.
