@@ -1935,8 +1935,93 @@
     if (shop) bootShop(shop);
   }
 
+  /* ============================================================
+     Inquire. Every Inquire and Ask a question link asks for an email first,
+     so each person who asks is saved. The email goes in the subscribers list
+     as an INQUIRY: on file, not mailed, unless they tick Market Notes. Then
+     the link opens as before. Once saved on this device it is not asked again.
+     ============================================================ */
+  const INQ_KEY = "poda:inquiryEmail";
+  const INQ_LINK = "a.folder-inquire, a.ff-inq";
+
+  function savedInquiryEmail() {
+    try { return localStorage.getItem(INQ_KEY) || ""; } catch (e) { return ""; }
+  }
+
+  // What the visitor is asking about, read from the mail subject.
+  function inquiryAbout(href) {
+    const m = /[?&]subject=([^&]*)/.exec(href || "");
+    if (!m) return "";
+    try { return decodeURIComponent(m[1]).replace(/^poda — /, ""); } catch (e) { return ""; }
+  }
+
+  function openInquiryGate(href) {
+    const about = inquiryAbout(href);
+    const overlay = document.createElement("div");
+    overlay.className = "inq";
+    overlay.innerHTML = `
+      <form class="inq__card" role="dialog" aria-modal="true" aria-labelledby="inqT" novalidate>
+        <button type="button" class="inq__x" aria-label="Close">×</button>
+        <h2 class="inq__t" id="inqT">where can we reach you?</h2>
+        ${about ? `<p class="inq__about">${esc(about)}</p>` : ""}
+        <input class="inq__email" type="email" placeholder="email" aria-label="Email address" autocomplete="email" required />
+        <label class="inq__opt"><input type="checkbox" /><span>also send me poda's Market Notes. unsubscribe anytime.</span></label>
+        <p class="inq__msg" role="alert" hidden></p>
+        <button class="inq__go" type="submit">continue →</button>
+      </form>`;
+    document.body.appendChild(overlay);
+    const form = overlay.querySelector("form");
+    const input = overlay.querySelector(".inq__email");
+    const opt = overlay.querySelector(".inq__opt input");
+    const msg = overlay.querySelector(".inq__msg");
+    const go = overlay.querySelector(".inq__go");
+    const close = () => { overlay.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = e => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    overlay.querySelector(".inq__x").addEventListener("click", close);
+    overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+    setTimeout(() => input.focus(), 30);
+
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const email = input.value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        msg.textContent = "enter a valid email.";
+        msg.hidden = false;
+        input.setAttribute("aria-invalid", "true");
+        return;
+      }
+      go.disabled = true;
+      go.textContent = "saving…";
+      try {
+        if (window.PodaDB && typeof window.PodaDB.subscribe === "function") {
+          await window.PodaDB.subscribe(opt.checked
+            ? { email, source: "inquiry", about }
+            : { email, source: "inquiry", status: "INQUIRY", consent: false, about });
+        }
+      } catch (error) {
+        // A saving problem must never block someone from asking about a piece.
+        console.error("Could not save the inquiry email:", error);
+      }
+      try { localStorage.setItem(INQ_KEY, email); } catch (error) { /* ask again next time */ }
+      close();
+      window.location.href = href;
+    });
+  }
+
+  function bindInquiry() {
+    document.addEventListener("click", e => {
+      const link = e.target.closest && e.target.closest(INQ_LINK);
+      if (!link || savedInquiryEmail()) return;
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      openInquiryGate(link.getAttribute("href"));
+    });
+  }
+
   bindBuy();
   bindDetail();
+  bindInquiry();
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", start);

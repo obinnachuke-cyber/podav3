@@ -263,7 +263,9 @@
   }
 
   /* —— Subscribe: insert one row; duplicate email is reported, not thrown —— */
-  async function subscribe({ email, firstName, source }) {
+  // An inquiry saves the same row with status INQUIRY and no consent, so the
+  // person is on file but is not mailed until they say yes to Market Notes.
+  async function subscribe({ email, firstName, source, status, consent, about }) {
     if (!client) throw new Error("Database not configured.");
     const normalized = normalizeEmail(email);
     const now = new Date().toISOString();
@@ -273,9 +275,10 @@
         email: normalized,
         firstName: String(firstName || "").trim(),
         source: source || "unknown",
-        status: "ACTIVE",
-        consent: true,
-        consentAt: now,
+        status: status || "ACTIVE",
+        consent: consent !== false,
+        consentAt: consent === false ? "" : now,
+        ...(about ? { about: String(about).slice(0, 200) } : {}),
         createdAt: now,
         unsubscribeToken: newId()
       }

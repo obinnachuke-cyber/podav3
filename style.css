@@ -4705,3 +4705,18 @@ body.shop-empty-page { background: var(--bg-box); }
 /* On the Shop the name sits above a page that has its own top padding. */
 .shop-name { margin: 22px 0 0; }
 .shop-empty { min-height: calc(100vh - 300px); padding-top: 24px; }
+
+/* Inquire gate: an email first, so everyone who asks is saved */
+.inq { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(20, 20, 24, 0.45); }
+.inq__card { position: relative; width: min(420px, 100%); padding: 26px 24px 22px; background: var(--bg); border: 1px solid var(--text); }
+.inq__x { position: absolute; top: 6px; right: 8px; padding: 6px 10px; border: 0; background: none; font-size: 22px; line-height: 1; color: var(--text-dim); cursor: pointer; }
+.inq__t { margin: 0 0 6px; font-family: var(--font-serif); font-weight: 600; font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.1; color: var(--text); }
+.inq__about { margin: 0 0 14px; font-family: var(--font); font-size: 11px; line-height: 1.5; color: var(--text-dim); }
+.inq__email { display: block; width: 100%; box-sizing: border-box; margin: 14px 0 10px; padding: 10px 12px; background: var(--bg-box); border: 1px solid var(--border); color: var(--text); font-family: var(--font-sans); font-size: 16px; }
+.inq__email::placeholder { font-size: 0.8em; }
+.inq__email:focus { outline: none; border-color: var(--text); }
+.inq__opt { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; font-family: var(--font); font-size: 11px; line-height: 1.5; color: var(--text-dim); }
+.inq__opt input { margin-top: 2px; }
+.inq__msg { margin: 0 0 10px; font-family: var(--font); font-size: 11px; color: #b3261e; }
+.inq__go { width: 100%; padding: 11px 14px; border: 1px solid var(--text); background: var(--text); color: var(--bg); font-family: var(--font); font-size: 12px; letter-spacing: 0.04em; cursor: pointer; }
+.inq__go:disabled { opacity: 0.6; cursor: default; }

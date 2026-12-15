@@ -1980,11 +1980,12 @@ function bindSendModalButtons(note) {
    Subscribers — email list (Module 1: capture only, no sending)
    ============================================================ */
 const subscriberState = { subscribers: [] };
-const SUBSCRIBER_STATUSES = ["ACTIVE", "UNSUBSCRIBED", "SUPPRESSED"];
+const SUBSCRIBER_STATUSES = ["ACTIVE", "INQUIRY", "UNSUBSCRIBED", "SUPPRESSED"];
 
 function subscriberStatusBadgeClass(status) {
   const map = {
     ACTIVE: "badge--available",
+    INQUIRY: "badge--draft",
     UNSUBSCRIBED: "badge--draft",
     SUPPRESSED: "badge--sold"
   };
