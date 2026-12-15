@@ -14,7 +14,6 @@
 (function () {
   "use strict";
 
-  const slot = document.getElementById("editStrip");
   const INQ_KEY = "poda:inquiryEmail";
   const EXAMPLES = [
     "brands similar to Prada Sport",
@@ -35,7 +34,8 @@
   /* —— the swapping word: items / brands / trends —— */
   function startLookingSwap() {
     const el = document.querySelector("[data-ff-swap]");
-    if (!el) return;
+    if (!el || el.dataset.swapping) return;
+    el.dataset.swapping = "1";
     const words = ["items", "brands", "trends"];
     let i = 0;
     // Lock the highlight to the widest word so the text around it never moves.
@@ -61,11 +61,10 @@
     }, 2600);
   }
 
-  if (!slot) { startLookingSwap(); return; }
-
   /* —— the strip —— */
   const state = { step: "closed", email: saved(), request: "", optIn: false, openedAt: 0 };
   let cycleTimer = null;
+  let slot = null;
 
   function strip(q, mid, aux) {
     slot.innerHTML =
@@ -212,41 +211,49 @@
     }
   }
 
-  slot.addEventListener("click", e => {
-    const act = e.target.closest("[data-act]");
-    if (!act) return;
-    if (act.dataset.act === "open") { state.step = "email"; render(true); }
-    if (act.dataset.act === "close") { state.step = "closed"; render(true); }
-  });
-  slot.addEventListener("submit", e => {
-    e.preventDefault();
-    const form = e.target.closest("form");
-    if (!form) return;
-    if (form.dataset.form === "email") submitEmail(form);
-    if (form.dataset.form === "request") submitRequest(form);
-  });
-  slot.addEventListener("input", e => {
-    if (e.target.matches(".edit__text")) state.request = e.target.value;
-  });
+  function mount() {
+    const el = document.getElementById("editStrip");
+    if (!el) return;
+    slot = el;
+    stopCycle();
+    slot.addEventListener("click", e => {
+      const act = e.target.closest("[data-act]");
+      if (!act) return;
+      if (act.dataset.act === "open") { state.step = "email"; render(true); }
+      if (act.dataset.act === "close") { state.step = "closed"; render(true); }
+    });
+      slot.addEventListener("submit", e => {
+      e.preventDefault();
+      const form = e.target.closest("form");
+      if (!form) return;
+      if (form.dataset.form === "email") submitEmail(form);
+      if (form.dataset.form === "request") submitRequest(form);
+    });
+      slot.addEventListener("input", e => {
+      if (e.target.matches(".edit__text")) state.request = e.target.value;
+    });
+
+    // The Edit link and folder arrive as #edit.
+    const wantsOpen = /^#edit/.test(window.location.hash) || /[?&]edit(=|&|$)/.test(window.location.search);
+    state.step = wantsOpen ? "email" : "closed";
+    render(false);
+    if (wantsOpen) {
+      slot.scrollIntoView({ block: "center" });
+      const input = slot.querySelector(".edit__input");
+      if (input) input.focus({ preventScroll: true });
+    }
+  }
+
   document.addEventListener("keydown", e => {
+    if (!slot) return;
     if (e.key === "Escape" && state.step !== "closed" && slot.contains(document.activeElement)) {
       state.step = "closed";
       render(true);
     }
   });
 
-  // The homepage Edit folder and the header link arrive as /index#edit.
-  const wantsOpen = /(^|[#&?])edit($|[=&])/.test(window.location.hash.replace("#", "#")) || /[?&]edit(=|&|$)/.test(window.location.search);
-  state.step = wantsOpen ? "email" : "closed";
-  render(false);
-  if (wantsOpen) {
-    slot.scrollIntoView({ block: "center" });
-    const input = slot.querySelector(".edit__input");
-    if (input) input.focus({ preventScroll: true });
-  }
-  window.addEventListener("hashchange", () => {
-    if (/^#edit/.test(window.location.hash) && state.step === "closed") { state.step = "email"; render(true); }
-  });
-
+  window.PodaEdit = { mount };
+  // The Index page has the strip in its markup. The homepage draws it later and calls mount().
+  mount();
   startLookingSwap();
 })();

@@ -36,16 +36,17 @@
     window.__landingReady = function () { var el = document.getElementById("podaLoading"); if (el) { el.classList.add("is-done"); setTimeout(function () { el.remove(); }, 700); } };
     setTimeout(window.__landingReady, 8000);
   </script>
-  <!-- The homepage is the folder homepage below. The Shop folder was replaced by
-       Edit (personal shopping), which opens the request form on the Index.
-       index.html?view=shop still shows the Shop for a release, for the admin. -->
+  <!-- One address, two views, chosen by folders.js:
+         - a release is in Shop  -> the Shop is the homepage
+         - nothing is in Shop    -> the folder homepage below
+       index.html?view=shop always shows the Shop. -->
   <header class="site-header" id="siteHeader">
     <div class="site-header__inner"></div>
   </header>
 
   <!-- View 1: folder homepage. Static so every link works without JS;
        folders.js adds the live state (what is in Shop, past-release count,
-       and the red "new material" dot on Inbox). -->
+       and the red "new material" dot on Shop and Inbox). -->
   <main class="home-desktop" id="landingHome" hidden>
     <section class="home-folders" aria-label="Browse poda">
       <!-- The scene is decorative and clickable with a mouse; the index below
@@ -61,11 +62,11 @@
             <span class="fc fc--front"><b class="ftab">Archive</b></span>
           </span>
         </a>
-        <a class="fstack" data-scene="edit" href="/index#edit" style="--i:1" aria-hidden="true" tabindex="-1">
+        <a class="fstack" data-scene="shop" href="index.html?view=shop" style="--i:1" aria-hidden="true" tabindex="-1">
           <span class="fripple">
             <i class="fc fc--b4"></i><i class="fc fc--b3"></i><i class="fc fc--b2"></i><i class="fc fc--b1"></i>
             <i class="fc fc--r3"></i><i class="fc fc--r2"></i><i class="fc fc--r1"></i>
-            <span class="fc fc--front"><b class="ftab">Edit</b></span>
+            <span class="fc fc--front"><b class="ftab">Shop</b></span>
           </span>
         </a>
         <a class="fstack" data-scene="lookbook" href="/index" style="--i:2" aria-hidden="true" tabindex="-1">
@@ -89,9 +90,9 @@
           <span class="folder-tile__label">Archive</span>
           <span class="folder-tile__state">Past folders</span>
         </a>
-        <a class="findex__item" href="/index#edit" data-folder="edit" data-name="Edit">
-          <span class="folder-tile__label">Edit</span>
-          <span class="folder-tile__state">Personal shopping</span>
+        <a class="findex__item" href="index.html?view=shop" data-folder="shop" data-name="Shop">
+          <span class="folder-tile__label">Shop</span>
+          <span class="folder-tile__state">The current drop</span>
         </a>
         <a class="findex__item" href="/index" data-folder="lookbook" data-name="Index">
           <span class="folder-tile__label">Index</span>
@@ -130,6 +131,7 @@
   <script src="tz.js"></script>
   <script src="folders.js"></script>
   <script src="subscribe.js"></script>
+  <script src="edit.js"></script>
   <script src="layout.js"></script>
 </body>
 </html>

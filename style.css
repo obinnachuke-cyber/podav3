@@ -4763,8 +4763,7 @@ body.shop-empty-page { background: var(--bg-box); }
 .edit__text.is-fade::placeholder { opacity: 0; transition: opacity 0.25s ease; }
 
 /* The heading kept from the drop page sits right under the strip and introduces the grid. */
-.edit-slot + .ff-looking { margin-top: 26px; }
-.ff-looking + .study-grid { margin-top: 0; }
+.ff-soon + .edit-slot { margin-top: 22px; }
 .edit__faint { color: var(--text-faint); }
 /* Bot trap: off screen, never seen or tabbed to. */
 .edit__hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
