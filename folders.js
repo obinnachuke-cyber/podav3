@@ -1234,12 +1234,7 @@
             </div>
             ${folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : ""}
           </header>
-          ${closed ? "" : `
-          <div class="ff-soon">
-            <p class="ff-soon__t">next drop coming soon</p>
-            <div class="ff-soon__su" data-ff-signup></div>
-          </div>
-          <div class="edit-slot" id="editStrip"></div>`}
+          ${closed ? "" : `<div class="edit-slot" id="editStrip"></div>`}
           <section class="ff-bmain">
             <div class="ff-looking">
               <h2 class="ff-looking__h">take a look at the <span class="ff-looking__w" data-ff-swap>items</span> we’re looking at</h2>
