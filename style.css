@@ -4588,6 +4588,8 @@ html.pd-lock { overflow: hidden; }
 .ff-looking__h { margin: 0 0 6px; font-family: var(--font-serif); font-weight: 600; font-size: clamp(1.36rem, 3.2vw, 2rem); letter-spacing: -0.02em; line-height: 1.1; font-variation-settings: "opsz" 144; color: var(--text); }
 /* the swapping first word: white on a blue highlight */
 .ff-looking__w { display: inline-block; padding: 0 0.16em 0.06em; margin: 0 0.18em; text-align: center; background: var(--accent); color: #fff; transition: opacity 0.26s ease, transform 0.26s ease; }
+/* keeps "we're looking at" together, so a phone breaks the line under the highlighted word */
+.ff-looking__t { white-space: nowrap; }
 .ff-looking__w.is-out { opacity: 0; transform: translateY(-0.18em); }
 @media (prefers-reduced-motion: reduce) { .ff-looking__w { transition: none; } }
 .ff-ixc { min-width: 0; }

@@ -1237,7 +1237,7 @@
           ${closed ? "" : `<div class="edit-slot" id="editStrip"></div>`}
           <section class="ff-bmain">
             <div class="ff-looking">
-              <h2 class="ff-looking__h">take a look at the <span class="ff-looking__w" data-ff-swap>items</span> we’re looking at</h2>
+              <h2 class="ff-looking__h">take a look below at the <span class="ff-looking__w" data-ff-swap>items</span> <span class="ff-looking__t">we’re looking at</span></h2>
             </div>
             ${buildingFeedHTML(entries, folder)}
           </section>
