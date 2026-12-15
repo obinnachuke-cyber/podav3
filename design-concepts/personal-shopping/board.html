@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>poda — Edit: screen board</title>
+<link rel="stylesheet" href="../../style.css" />
+<link rel="stylesheet" href="mock.css" />
+</head>
+<body class="board">
+  <div class="b-title">
+    <h1>Edit: personal shopping</h1>
+    <p>screen board for review · nothing is built yet<br>real style.css · live Index photos · sample requests and names</p>
+  </div>
+
+  <div class="b-flow">
+    <div><small>1 · visitor</small>email entered</div>
+    <div><small>2 · visitor</small>request submitted</div>
+    <div><small>3 · tracy</small>researches, builds shortlist</div>
+    <div><small>4 · obinna</small>reviews, approves</div>
+    <div><small>5 · visitor</small>receives the edit by email</div>
+    <div><small>6 · obinna</small>approved discoveries join the Index</div>
+  </div>
+
+  <div class="b-section">a · where it starts</div>
+  <div class="b-row">
+    <div class="b-cell">
+      <p class="b-label"><b>01</b>homepage: the Shop folder becomes Edit</p>
+      <div class="b-win"><div class="b-bar"><i></i><i></i><i></i><span>podapodapoda.co</span></div><iframe src="mock.html?s=home" width="1280" height="700"></iframe></div>
+      <p class="b-cap">replaces “Shop · the current drop” and the “we’re between drops” page. same blue folder, same slot, new label: Edit · personal shopping. clicking it opens the Index with the form already open. the “Shop” link in the header becomes “Edit” and goes to the same place.</p>
+    </div>
+    <div class="b-cell">
+      <p class="b-label"><b>02</b>Index: the invitation, closed</p>
+      <div class="b-win"><div class="b-bar"><i></i><i></i><i></i><span>podapodapoda.co/index</span></div><iframe src="mock.html?s=closed" width="1280" height="700"></iframe></div>
+      <p class="b-cap">one thin row between the page name and the photos: serif question, mono sentence, blue text link. dotted dividers match the rest of the site. it is about 64px tall so the grid stays the focus.</p>
+    </div>
+  </div>
+
+  <div class="b-section">b · the two-step form, same space</div>
+  <div class="b-row">
+    <div class="b-cell">
+      <p class="b-label"><b>03</b>step 1: email first</p>
+      <div class="b-win"><div class="b-bar"><i></i><i></i><i></i><span>podapodapoda.co/index</span></div><iframe src="mock.html?s=step1" width="1280" height="700"></iframe></div>
+      <p class="b-cap">the row opens in place and pushes the grid down. question on the left, field on the right. same wording and optional Market Notes box as the Inquire gate, so the email is saved the same way. continue → stays disabled until the email is valid.</p>
+    </div>
+    <div class="b-cell">
+      <p class="b-label"><b>04</b>step 2: the request</p>
+      <div class="b-win"><div class="b-bar"><i></i><i></i><i></i><span>podapodapoda.co/index</span></div><iframe src="mock.html?s=step2" width="1280" height="700"></iframe></div>
+      <p class="b-cap">the three examples sit inside the box as grey ghost text, so they read as hints and cannot be mistaken for chosen answers. they vanish once the visitor types. the line under it covers specific pieces without promising a match. no budget or size.</p>
+    </div>
+  </div>
+
+  <div class="b-section">c · after sending</div>
+  <div class="b-row">
+    <div class="b-cell">
+      <p class="b-label"><b>05</b>confirmation, same space</p>
+      <div class="b-win"><div class="b-bar"><i></i><i></i><i></i><span>podapodapoda.co/index</span></div><iframe src="mock.html?s=done" width="1280" height="700"></iframe></div>
+      <p class="b-cap">“got it.” and the one-day line, with the email echoed so a typo is caught. no redirect. the visitor stays in the Index.</p>
+    </div>
+    <div class="b-cell">
+      <p class="b-label"><b>06</b>the edit email the customer receives</p>
+      <div class="b-win"><div class="b-bar"><i></i><i></i><i></i><span>inbox</span></div><iframe src="mock.html?s=email" width="1280" height="700"></iframe></div>
+      <p class="b-cap">sent only after Obinna approves. 3 to 5 recommendations: name, link, type and one line on why. replies go straight to Obinna.</p>
+    </div>
+  </div>
+
+  <div class="b-section">d · on a phone (390 wide)</div>
+  <div class="b-row">
+    <div class="b-cell" style="width:392px">
+      <p class="b-label"><b>07</b>closed</p>
+      <div class="b-phone"><iframe src="mock.html?s=closed" width="390" height="800"></iframe></div>
+    </div>
+    <div class="b-cell" style="width:392px">
+      <p class="b-label"><b>08</b>step 1</p>
+      <div class="b-phone"><iframe src="mock.html?s=step1" width="390" height="800"></iframe></div>
+    </div>
+    <div class="b-cell" style="width:392px">
+      <p class="b-label"><b>09</b>step 2</p>
+      <div class="b-phone"><iframe src="mock.html?s=step2" width="390" height="800"></iframe></div>
+    </div>
+    <div class="b-cell" style="width:392px">
+      <p class="b-label"><b>10</b>confirmation</p>
+      <div class="b-phone"><iframe src="mock.html?s=done" width="390" height="800"></iframe></div>
+    </div>
+    <div class="b-cell" style="width:640px;padding-top:34px">
+      <p class="b-cap" style="margin:0;max-width:none;font-size:13px;line-height:1.9">
+        <b style="color:var(--text)">mobile rules</b><br>
+        · the row stacks: question, sentence, link. the link keeps a 44px tap target.<br>
+        · fields use 16px type so iOS never zooms the page.<br>
+        · buttons go full width under the field.<br>
+        · the question sits above the field instead of beside it.<br>
+        · the keyboard opens on the email field for step 1 and the request field for step 2.<br>
+        · the grid keeps its 2 columns underneath.
+      </p>
+    </div>
+  </div>
+
+  <div class="b-section">e · behind the scenes: Obinna’s side (admin)</div>
+  <div class="b-row">
+    <div class="b-cell">
+      <p class="b-label"><b>11</b>admin: Edits, with Tracy’s shortlist</p>
+      <div class="b-win"><div class="b-bar"><i></i><i></i><i></i><span>podapodapoda.co/admin · Edits</span></div><iframe src="mock.html?s=admin" width="1280" height="1060"></iframe></div>
+      <p class="b-cap">a new Edits tab beside Index. each request shows the email and text, Tracy’s 3 to 5 picks with link, type, why, where found and uncertainty. “viewed” and “not viewed” keep Tracy honest about what she could open. one button approves and sends. each request also sends Obinna a notification email with the customer’s address as reply-to.</p>
+    </div>
+    <div class="b-cell">
+      <p class="b-label"><b>12</b>admin: Index candidates</p>
+      <div class="b-win"><div class="b-bar"><i></i><i></i><i></i><span>podapodapoda.co/admin · Index</span></div><iframe src="mock.html?s=cand" width="1280" height="1060"></iframe></div>
+      <p class="b-cap">when the Index is thin for a request, Tracy raises candidates here with why they fit and the source. customer details never appear. nothing goes public until Obinna taps add to Index.</p>
+    </div>
+  </div>
+</body>
+</html>

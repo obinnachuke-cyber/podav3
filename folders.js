@@ -303,14 +303,6 @@
     }
 
     const seen = readSeen();
-    const shop = folders.find(f => f.is_shop) || null;
-    const upcoming = pickUpcoming(folders, Date.now() + clockSkew(folders));
-
-    setSub(tile("shop"), shop
-      ? `${folderName(shop)} · In Shop now`
-      : upcoming ? `Next drop ${fmtDate(upcoming.publish_at)}` : "Opening soon");
-    setUnread(tile("shop"), isShopUnread(shop, seen));
-
     const past = folders.filter(isPast).length;
     setSub(tile("archive"), past ? `${past} past release${past === 1 ? "" : "s"}` : "Past releases");
 
@@ -1477,12 +1469,11 @@
       try { folders = await market().getPublicFolders(); }
       catch (error) { console.error("Could not load the landing view:", error); }
     }
-    const hasShop = !!(folders && folders.some(f => f.is_shop));
-    const showShop = forceHome ? false : (forceShop || hasShop);
-    const building = (showShop || forceHome || !buildingEl)
-      ? null
-      : pickBuilding(folders, Date.now() + clockSkew(folders));
-    const showBuilding = !!building;
+    // The homepage is always the folder homepage now: Edit took the place of
+    // the drop. Only ?view=shop reaches the Shop, so the admin can still see it.
+    const showShop = forceShop;
+    const building = null;
+    const showBuilding = false;
     const showHome = !showShop && !showBuilding;
 
     // Header and footer take their look from the view: the stripped one is
@@ -1516,15 +1507,6 @@
     if (folders) bootHome(document.getElementById("homeFolders"));
     if (window.__landingReady) window.__landingReady();
 
-    // Waiting on a scheduled drop: reload at the drop moment, by the server's
-    // clock, so a visitor on the folder homepage lands on the Shop.
-    if (folders) {
-      const upcoming = pickUpcoming(folders, Date.now() + clockSkew(folders));
-      if (upcoming) {
-        const wait = Date.parse(upcoming.publish_at) - (Date.now() + clockSkew(folders)) + 1500;
-        if (wait > 0) setTimeout(() => window.location.reload(), Math.min(wait, MAX_TIMEOUT));
-      }
-    }
   }
 
   /* —— Boot —— */

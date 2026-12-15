@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>poda — Edit mockup screen</title>
+<link rel="stylesheet" href="../../style.css" />
+<link rel="stylesheet" href="concept.css" />
+<link rel="stylesheet" href="mock.css" />
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* One page, many screens: mock.html?s=home|closed|step1|step2|done|admin|cand|email
+   Real classes and the real style.css, so each screen is what the build will look like. */
+(function () {
+  var S = new URLSearchParams(location.search).get("s") || "closed";
+  var IMG = "https://ajurlpmzhrihvubdjuln.supabase.co/storage/v1/object/public/note-media/";
+  var ENTRIES = [
+    ["@postarchiveproduct","paf curved fleece, ivory","1797311396964-57d394ce.jpg"],
+    ["@eriist_leather","what's in your wallet, clear","1797307947767-744de69d.jpg"],
+    ["@eriist_leather","chu wallet, clear lambskin","1797307914743-6f90be13.jpg"],
+    ["@ordinarypractice","axis bag, black leather","1797307882751-3aef8620.jpg"],
+    ["@at_is_at","layered top, navy panel","1797307852354-b43de414.jpg"],
+    ["@at_is_at","flannel pants, blue stripe","1797307822262-9733c30d.jpg"],
+    ["@road.going","desert runner, blue grid","1797307742604-c3dbe8b7.jpg"],
+    ["@grievance_lab","gap anorak, olive/cream","1797307637969-5f327739.jpg"],
+    ["@ordinarypractice","vented quarterzip, red knit","1797307608979-d14fdfdb.jpg"],
+    ["@ordinarypractice","seeing double, lime quarterzip","1797307580143-5558b521.jpg"],
+    ["@siawaseinterior","burberry london, ice blue pad","1797307547424-9fb6e9fd.jpg"],
+    ["@at_is_at","layered hoodie, grey/black","1797307502703-2a247a55.jpg"],
+    ["@at_is_at","layered hoodies, navy/green","1797307472942-8e70e333.jpg"],
+    ["@at_is_at","triple layer hoodie, stripes","1797307440442-4feeb760.jpg"],
+    ["@at_is_at","layered tops, store colours","1797307411971-316a83dc.jpg"],
+    ["@road.going","desert runners, four tonal","1797307377824-587c10df.jpg"],
+    ["@reproduction.of.found_shoes","rof high-top boots, black suede","1797260735736-9e7385b4.jpg"],
+    ["@standard___format","inversive jacket s2, black","1797260701807-28095ad5.jpg"]
+  ];
+  var EMAIL = "ava@example.com";
+
+  function card(e) {
+    return '<a class="study-card study-card--entry" href="#"><div class="study-card__image"><img src="' + IMG + e[2] + '" alt="" /></div>' +
+      '<div class="study-card__meta"><h2 class="study-card__title">' + e[0] + '</h2><p class="study-card__framing">' + e[1] + '</p></div></a>';
+  }
+
+  /* Header, copied from layout.js. "Shop" becomes "Edit". */
+  function header(active, minimal) {
+    if (minimal) {
+      return '<header class="site-header" data-variant="minimal"><div class="site-header__inner">' +
+        '<a class="site-logo" href="#"><img src="../../logo-blue.png" alt="poda" /></a>' +
+        '<nav class="site-header__utility site-header__utility--home"><a href="#">Sell with poda</a><a href="#">Seller login</a><a href="#">Admin</a></nav></div></header>';
+    }
+    var nav = [["Edit", "edit"], ["Inbox", "inbox"], ["Index", "index"], ["Archive", "archive"], ["Sell with poda", "sell"]]
+      .map(function (n) { return '<a href="#"' + (n[1] === active ? ' class="is-active" aria-current="page"' : "") + ">" + n[0] + "</a>"; }).join("");
+    return '<header class="site-header"><div class="site-header__inner">' +
+      '<a class="site-logo" href="#"><img src="../../logo-blue.png" alt="poda" /></a>' +
+      '<nav class="site-nav">' + nav + '<a class="site-nav__folders" href="#">Folders</a><a class="site-nav__seller" href="#">Seller login</a></nav>' +
+      '<div class="site-header__utility"><a class="site-header__folders" href="#">Folders</a><a href="#">Seller login</a><a href="#">Admin</a>' +
+      '<button type="button" class="site-header__menu" id="navToggle">Menu</button></div></div></header>';
+  }
+
+  /* —— Edit strip: one fixed height, five states —— */
+  function strip(q, mid, aux) {
+    return '<section class="edit"><div class="edit__in"><h2 class="edit__q">' + q + '</h2><div class="edit__mid">' + mid + '</div><div class="edit__aux">' + aux + '</div></div></section>';
+  }
+  var X = '<button type="button" class="edit__x" aria-label="Close">\u00d7</button>';
+  var MOBILE = window.innerWidth <= 640;
+  function editBlock() {
+    if (S === "closed") {
+      return strip("looking for something?",
+        '<p class="edit__t">tell us what you like and we\u2019ll put together a short edit of brands, shops, or pieces from the poda index.</p>',
+        '<button type="button" class="edit__go">request an edit \u2192</button>');
+    }
+    if (S === "step1") {
+      return strip("where can we reach you?",
+        '<form novalidate><div class="edit__row"><input class="edit__input" type="email" placeholder="email" aria-label="Email address" value="' + EMAIL + '" />' +
+        '<button class="edit__btn" type="submit">continue \u2192</button></div>' +
+        '<label class="edit__opt"><input type="checkbox" /><span>also send me poda\u2019s Market Notes. unsubscribe anytime.</span></label></form>',
+        '<span class="edit__step">1/2</span>' + X);
+    }
+    if (S === "step2") {
+      return strip("what are you looking for?",
+        '<form novalidate><div class="edit__row' + (MOBILE ? " edit__row--stack" : "") + '"><textarea class="edit__text" aria-label="What are you looking for?" placeholder="brands similar to Prada Sport"></textarea>' +
+        '<button class="edit__btn" type="submit">send request \u2192</button></div>' +
+        '<p class="edit__fine">private to us. you can ask for a specific piece, but we can\u2019t promise an exact match.</p></form>',
+        '<span class="edit__step">2/2</span>' + X);
+    }
+    if (S === "done") {
+      return strip("got it.",
+        '<p class="edit__t">we aim to get back to you within a day with your edit.<br><span style="color:var(--text-faint)">we\u2019ll write to ' + EMAIL + '</span></p>',
+        X);
+    }
+    return "";
+  }
+
+  /* the heading kept from the drop page, now introducing the grid */
+  function looking() {
+    return '<div class="ff-looking"><h2 class="ff-looking__h">take a look at the <span class="ff-looking__w">items</span> we\u2019re looking at</h2></div>';
+  }
+
+  function indexPage() {
+    var shell = '<main class="portal-shell"><section class="page-section" style="border-bottom:none;padding-top:clamp(28px,6vw,52px)">' +
+      '<h1 class="page-name">Index</h1>' + editBlock() + looking() +
+      '<div id="lookbookGrid" class="study-grid">' + ENTRIES.map(card).join("") + "</div></section></main>";
+    return header("index") + shell;
+  }
+
+  /* —— Homepage: the Shop folder becomes Edit —— */
+  function stack(name, i, extra) {
+    return '<a class="fstack" href="#" style="--i:' + i + '" aria-hidden="true" tabindex="-1"><span class="fripple">' +
+      '<i class="fc fc--b4"></i><i class="fc fc--b3"></i><i class="fc fc--b2"></i><i class="fc fc--b1"></i>' +
+      '<i class="fc fc--r3"></i><i class="fc fc--r2"></i><i class="fc fc--r1"></i>' +
+      '<span class="fc fc--front"><b class="ftab">' + name + "</b></span></span></a>";
+  }
+  function homePage() {
+    var items = [["Archive", "Past folders", ""], ["Edit", "Personal shopping", "is-active"], ["Index", "Visual studies", ""], ["Inbox", "Notes &amp; updates", ""]];
+    return header("", true) +
+      '<main class="home-desktop"><section class="home-folders"><div class="fscene"><div class="frow">' +
+      items.map(function (it, i) { return stack(it[0], i); }).join("") + "</div></div>" +
+      '<nav class="findex">' + items.map(function (it) {
+        return '<a class="findex__item ' + it[2] + '" href="#"><span class="folder-tile__label">' + it[0] + '</span><span class="folder-tile__state">' + it[1] + "</span></a>";
+      }).join("") + "</nav></section></main>";
+  }
+
+  /* —— Admin: edit requests with Tracy's shortlist —— */
+  function side(on) {
+    var links = [["Overview"], ["Scorecard"], ["Agents"], ["Supply"], ["Index", "", "idx"], ["Edits", "3", "edits"], ["Content"], ["Shop"], ["Trends"], ["Reports"], ["Data health"]];
+    return '<aside class="adm-side"><img src="../../logo-blue.png" alt="poda" />' + links.map(function (l) {
+      return '<a href="#"' + (l[2] === on ? ' class="on"' : "") + ">" + l[0] + (l[1] ? '<span class="n">' + l[1] + "</span>" : "") + "</a>";
+    }).join("") + "</aside>";
+  }
+  function adminEdits() {
+    var rows = [
+      ["Prada Sport", "brands similar to Prada Sport", "ava@… · today 9:12 am · due tomorrow 9:12", '<span class="tag ready">ready for your review</span>', "on"],
+      ["", "archive stores with technical outerwear", "j.m@… · today 8:40 am · due tomorrow 8:40", '<span class="tag work">tracy researching</span>', ""],
+      ["", "more pieces like the at_is_at layered hoodies", "sam@… · today 7:05 am · due tomorrow 7:05", '<span class="tag new">new</span>', ""],
+      ["", "a nylon overshirt like the grievance_lab anorak", "l.k@… · yesterday", '<span class="tag sent">sent</span>', "dim"]
+    ];
+    var list = '<div class="adm-list">' + rows.map(function (r) {
+      return '<div class="row ' + r[4] + '"><p class="q">' + r[1] + '</p><p class="m">' + r[2] + "</p>" + r[3] + "</div>";
+    }).join("") + "</div>";
+    var short = [
+      ["@grievance_lab", "instagram.com/grievance_lab ↗", "reworked brand", "gap anorak in the Index: technical shell, tonal colour, quiet detailing. closest read to the sport side of Prada Sport.", '<span class="seen">✓ viewed</span> in the Index<br>entry: gap anorak, olive/cream', "none", 1],
+      ["@at_is_at", "instagram.com/at_is_at ↗", "brand + store", "layered hoodies and tops with panel details. six Index entries, all on thesis.", '<span class="seen">✓ viewed</span> in the Index<br>6 entries', "none", 1],
+      ["@ordinarypractice", "instagram.com/ordinarypractice ↗", "brand", "bags and quarterzips with unusual construction. understated, technical.", '<span class="seen">✓ viewed</span> in the Index<br>3 entries', "stock and prices not checked", 1],
+      ["Veilance", "veilance.com ↗", "brand", "technical outerwear, restrained cut. the nearest match to the request, from outside the Index.", '<span class="seen">✓ viewed</span> brand site<br>surfaced by a tag on @postarchiveproduct<br><span class="unseen">✕ not viewed</span> its Instagram: private', "price likely above the Index range. confirm before it goes out.", 1]
+    ];
+    var tr = short.map(function (r, i) {
+      return "<tr><td>" + (i + 1) + '</td><td class="nm"><b>' + r[0] + "</b><a>" + r[1] + '</a></td><td class="ty">' + r[2] + "</td><td>" + r[3] +
+        '</td><td class="fd">' + r[4] + '</td><td class="un' + (r[5] === "none" ? " none" : "") + '">' + r[5] + '</td><td><span class="chk">✓</span></td></tr>';
+    }).join("");
+    return side("edits") + '<main class="adm-main"><p class="adm-eyebrow">Edits · personal shopping</p><h1 class="adm-h1">1 edit ready for you</h1>' +
+      '<p class="adm-sub">every request is answered within a day · sample data</p>' +
+      '<div class="adm-pipe"><div><small>Submitted</small><b>6</b></div><div><small>Tracy researching</small><b>2</b></div><div class="hot"><small>Ready for review</small><b>1</b></div><div><small>Sent this week</small><b>3</b></div><div><small>Index candidates</small><b>2</b></div><div><small>Oldest waiting</small><b>3h</b></div></div>' +
+      '<div class="adm-cols">' + list + "<div>" +
+      '<div class="adm-card"><p class="adm-h2">request</p><p class="adm-req">brands similar to Prada Sport</p>' +
+      '<p class="adm-meta">from <a>ava@example.com</a> · received Dec 15, 9:12 am · reply due Dec 16, 9:12 am · <a>reply-to is set to this address</a></p></div>' +
+      '<div class="adm-card"><p class="adm-h2">tracy’s shortlist · 4 of 5 · untick to drop one</p>' +
+      '<table class="adm-t"><thead><tr><th>#</th><th>Name and link</th><th>Type</th><th>Why it fits</th><th>Where tracy found it</th><th>Uncertainty</th><th></th></tr></thead><tbody>' + tr + "</tbody></table>" +
+      '<p class="adm-note">tracy only marks “viewed” for pages she could open. “not viewed” means the source was blocked or private.</p>' +
+      '<div class="adm-actions"><span class="abtn">approve and send edit →</span><span class="abtn ghost">edit the email</span><span class="abtn ghost">send back to tracy</span></div></div>' +
+      '<div class="adm-card"><p class="adm-h2">index was thin for this request · 1 candidate raised</p><p class="adm-meta">Veilance: 0 Index entries in technical outerwear from luxury houses. <a>review candidate →</a> · nothing is added until you approve it.</p></div>' +
+      "</div></div></main>";
+  }
+
+  function adminCand() {
+    function c(name, link, type, why, src, thin) {
+      return '<div class="cand"><div class="ph">photo<br>pending</div><div><h3>' + name + '</h3><span class="lk">' + link + '</span>' +
+        '<dl><dt>type</dt><dd>' + type + "</dd><dt>why it fits poda</dt><dd>" + why + "</dd><dt>source</dt><dd>" + src + "</dd><dt>why raised</dt><dd>" + thin + "</dd></dl></div>" +
+        '<div class="adm-actions"><span class="abtn">add to Index</span><span class="abtn ghost">not yet</span><span class="abtn ghost">pass, with a reason</span></div></div>';
+    }
+    return side("idx") + '<main class="adm-main"><p class="adm-eyebrow">Index · candidates from tracy</p><h1 class="adm-h1">2 waiting for your approval</h1>' +
+      '<p class="adm-sub">nothing here is public · a customer recommendation never adds itself · sample data</p>' +
+      '<div class="adm-pipe"><div class="hot"><small>Waiting</small><b>2</b></div><div><small>Added this week</small><b>4</b></div><div><small>Passed</small><b>1</b></div><div><small>From requests</small><b>3</b></div><div><small>From research</small><b>7</b></div><div><small>Index total</small><b>70</b></div></div>' +
+      '<div class="cand-grid">' +
+      c("Veilance", "veilance.com ↗", "brand", "technical outerwear with a restrained cut. fills the gap between the Index’s reworked shells and luxury sport.", "tag on @postarchiveproduct, then the brand site, viewed Dec 15", "thin: no Index entry covers technical outerwear from a luxury house. 1 request asked for it.") +
+      c("@archive_store_example", "instagram.com/… ↗", "archive store", "stocks technical outerwear from the late 90s and 2000s. same shelf as the Gap anorak and Helmut Lang astro jacket entries.", "followed by @grievance_lab, reached through the network around it, viewed Dec 14", "thin: only 2 Index entries are stores. 2 requests asked for archive stores.") +
+      "</div>" +
+      '<p class="adm-note">on approve, tracy builds the entry with a photo, caption and note, and it publishes with the usual Index flow. customer emails and requests are never shown on this page.</p></main>';
+  }
+
+  function emailPage() {
+    function item(n, t, w) {
+      return '<div class="mail-item"><div class="n"><a href="#">' + n + "</a><span>" + t + "</span></div><p>" + w + "</p></div>";
+    }
+    return '<div class="mail-card"><div class="mail-head"><b>from</b> poda &lt;edit@podapodapoda.co&gt;<br><b>to</b> ' + EMAIL + '<br><b>subject</b> your edit from poda</div>' +
+      '<div class="mail-body"><img class="logo" src="../../logo-blue.png" alt="poda" />' +
+      '<h1>your edit.</h1><p>you asked for “brands similar to Prada Sport.” here is where we would look first.</p>' +
+      item("@grievance_lab", "reworked brand", "technical shells, tonal colour, quiet detailing. start with the gap anorak.") +
+      item("@at_is_at", "brand + store", "layered hoodies and tops with panel details.") +
+      item("@ordinarypractice", "brand", "bags and quarterzips with unusual construction.") +
+      item("Veilance", "brand", "technical outerwear, restrained cut. priced above the rest.") +
+      '<div class="mail-sign"><p>none of these are a promise of an exact match. reply to this email with anything you want us to look at again.</p><p style="margin:0">— poda</p></div></div></div>';
+  }
+
+  var screens = {
+    home: homePage, closed: indexPage, step1: indexPage, step2: indexPage, done: indexPage,
+    admin: adminEdits, cand: adminCand, email: emailPage
+  };
+  document.body.className = (S === "admin" || S === "cand") ? "adm" : S === "email" ? "mail" : (S === "home" ? "site-body" : "");
+  var html = screens[S] ? screens[S]() : "";
+  document.getElementById("root").innerHTML = (S === "admin" || S === "cand") ? '<div class="adm-wrap">' + html + "</div>" : html;
+})();
+</script>
+</body>
+</html>

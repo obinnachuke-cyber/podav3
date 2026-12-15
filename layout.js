@@ -12,7 +12,7 @@
 
   // Primary navigation — the one source of truth for the site's structure.
   const PRIMARY = [
-    { href: "index.html?view=shop", label: "Shop" },
+    { href: "/index#edit",         label: "Edit" },
     { href: "inbox.html",        label: "Inbox" },
     { href: "/index",           label: "Index" },
     { href: "archive.html",      label: "Archive" },

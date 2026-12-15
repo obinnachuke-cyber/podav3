@@ -2919,6 +2919,158 @@ async function handleSupplierInterest(request, env) {
   }
 }
 
+/* ============================================================
+   /api/edit-request and /api/edit-send: the Edit (personal shopping) flow.
+   A visitor asks from the Index. The request is saved (service role, so the
+   public can never read it) and emailed to the poda inbox with the visitor
+   as reply-to. After Obinna approves Tracy's shortlist in Admin > Edits,
+   /api/edit-send emails the edit to the visitor. Nothing is sent to a
+   visitor without that admin call.
+   ============================================================ */
+async function handleEditRequest(request, env) {
+  if (request.method !== "POST") return json(405, { error: "Method not allowed." });
+  if (!isSameOrigin(request)) return json(403, { error: "Forbidden." });
+  if (env.SUBMIT_LIMITER) {
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const { success } = await env.SUBMIT_LIMITER.limit({ key: ip });
+    if (!success) return json(429, { error: "too many requests. try again in a minute." });
+  }
+  const body = await readSmallJson(request, 4096);
+  if (!body) return json(400, { error: "something went wrong. try again." });
+
+  // Bots: a filled hidden field or a form answered faster than a person can.
+  // They get a normal answer and nothing is stored or sent.
+  if (String(body.website || "").trim() || Number(body.ms) < 1200) return json(200, { ok: true });
+
+  const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
+  const ask = String(body.request || "").replace(/\r/g, "").trim().slice(0, 1000);
+  if (!EMAIL_RE.test(email)) return json(400, { error: "enter a valid email." });
+  if (ask.length < 3) return json(400, { error: "tell us a little more about what you want." });
+
+  let saved = false;
+  if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      const res = await fetch(`${env.SUPABASE_URL}/rest/v1/edit_requests`, {
+        method: "POST",
+        headers: { ...serviceHeaders(env), Prefer: "return=minimal" },
+        body: JSON.stringify({ email, request: ask })
+      });
+      saved = res.ok;
+      if (!res.ok) console.error("Edit request save failed:", res.status);
+    } catch (e) {
+      console.error("Edit request save failed:", e && e.message);
+    }
+  }
+
+  // The inbox email. Reply goes straight to the visitor.
+  const inbox = env.CONTACT_EMAIL || env.ADMIN_EMAIL;
+  let emailed = false;
+  if (inbox && env.RESEND_API_KEY) {
+    const site = String(env.SITE_URL || "https://podapodapoda.co").replace(/\/$/, "");
+    const text = `New edit request:\n\n${ask}\n\nFrom: ${email}\n\nReview and build the edit: ${site}/admin.html (Edits)`;
+    try {
+      const result = await sendViaResend(env, {
+        from: FROM_ADDRESS,
+        to: [inbox],
+        reply_to: email,
+        subject: `poda edit request — ${ask.replace(/\s+/g, " ").slice(0, 70)}`,
+        html: `<pre style="font-family:inherit;white-space:pre-wrap;word-wrap:break-word;">${escapeHTML(text)}</pre>`,
+        text
+      });
+      emailed = result.ok;
+      if (!result.ok) console.error("Edit request email failed:", result.status);
+    } catch (e) {
+      console.error("Edit request email failed:", e && e.message);
+    }
+  }
+
+  // One of the two must have worked, or the visitor is told so.
+  if (!saved && !emailed) return json(502, { error: "something went wrong. try again." });
+  return json(200, { ok: true });
+}
+
+// The email the visitor receives: the shortlist Obinna approved. Names and
+// links come from the admin's own data and are escaped before they go in.
+function buildEditEmail(row, site) {
+  const picks = (Array.isArray(row.shortlist) ? row.shortlist : []).filter(p => p && p.include !== false && p.name);
+  const safeUrl = u => (/^https?:\/\//i.test(String(u || "")) ? String(u) : "");
+  const mono = "font-family:'Courier New',Courier,monospace;";
+  const items = picks.map(p => {
+    const link = safeUrl(p.link);
+    const name = link
+      ? `<a href="${escapeHTML(link)}" style="color:#244CFF;text-decoration:none;">${escapeHTML(p.name)}</a>`
+      : escapeHTML(p.name);
+    return `<tr><td style="padding:14px 0;border-top:1px dotted #bbb;">
+      <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:18px;">${name}
+        <span style="${mono}font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8A8882;font-weight:normal;float:right;">${escapeHTML(p.type || "")}</span></div>
+      <div style="${mono}font-size:12px;line-height:1.7;color:#4A4A47;margin-top:4px;">${escapeHTML(p.why || "")}</div></td></tr>`;
+  }).join("");
+  const note = String(row.note || "").trim();
+  const html = `<div style="background:#fff;color:#15151A;max-width:560px;margin:0 auto;padding:28px;">
+    <div style="font-family:Georgia,serif;font-weight:bold;font-size:30px;letter-spacing:-.02em;">your edit.</div>
+    <p style="${mono}font-size:12px;line-height:1.7;color:#4A4A47;">you asked for “${escapeHTML(String(row.request || "").slice(0, 300))}”. here is where we would look first.</p>
+    ${note ? `<p style="${mono}font-size:12px;line-height:1.7;color:#15151A;">${escapeHTML(note)}</p>` : ""}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${items}</table>
+    <p style="${mono}font-size:12px;line-height:1.7;color:#4A4A47;border-top:1px dotted #bbb;padding-top:14px;">none of these are a promise of an exact match. reply to this email with anything you want us to look at again.</p>
+    <p style="${mono}font-size:12px;margin:0;">— poda</p></div>`;
+  const text = [
+    "your edit.", "",
+    `you asked for "${String(row.request || "").slice(0, 300)}". here is where we would look first.`, "",
+    note ? note + "\n" : "",
+    ...picks.map(p => `${p.name}${p.type ? ` (${p.type})` : ""}\n${safeUrl(p.link)}\n${p.why || ""}\n`),
+    "none of these are a promise of an exact match. reply to this email with anything you want us to look at again.", "", "— poda"
+  ].join("\n");
+  return { subject: "your edit from poda", html, text };
+}
+
+async function handleEditSend(request, env) {
+  if (request.method !== "POST") return json(405, { error: "Method not allowed." });
+  if (!isSameOrigin(request)) return json(403, { error: "Forbidden." });
+  const auth = await verifyAdmin(request, env, "send an edit");
+  if (!auth.ok) return json(auth.status, { error: auth.error, detail: auth.detail });
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.RESEND_API_KEY) {
+    return json(503, { error: "Sending an edit needs SUPABASE_SERVICE_ROLE_KEY and RESEND_API_KEY in Cloudflare." });
+  }
+  const body = await readSmallJson(request, 2048);
+  const id = String((body && body.id) || "");
+  if (!UUID_RE.test(id)) return json(400, { error: "Missing request id." });
+
+  // Read the saved row, not whatever the browser says, so what was approved is what goes out.
+  const got = await fetch(`${env.SUPABASE_URL}/rest/v1/edit_requests?id=eq.${id}&select=*`, { headers: serviceHeaders(env) });
+  const rows = got.ok ? await got.json().catch(() => []) : [];
+  const row = rows && rows[0];
+  if (!row) return json(404, { error: "Request not found." });
+  if (row.status === "sent") return json(409, { error: "This edit was already sent." });
+  const picks = (Array.isArray(row.shortlist) ? row.shortlist : []).filter(p => p && p.include !== false && p.name);
+  if (picks.length < 1) return json(400, { error: "Add at least one pick before sending." });
+  if (picks.length > 5) return json(400, { error: "An edit is 3 to 5 picks. Untick some." });
+
+  const mail = buildEditEmail(row, String(env.SITE_URL || "https://podapodapoda.co").replace(/\/$/, ""));
+  let result;
+  try {
+    result = await sendViaResend(env, {
+      from: FROM_ADDRESS,
+      to: [row.email],
+      reply_to: env.CONTACT_EMAIL || env.ADMIN_EMAIL,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text
+    });
+  } catch (e) {
+    return json(502, { error: "Could not reach Resend." });
+  }
+  if (!result.ok) return json(502, { error: "Resend rejected the email.", detail: result.body });
+
+  const now = new Date().toISOString();
+  const upd = await fetch(`${env.SUPABASE_URL}/rest/v1/edit_requests?id=eq.${id}`, {
+    method: "PATCH",
+    headers: { ...serviceHeaders(env), Prefer: "return=minimal" },
+    body: JSON.stringify({ status: "sent", approved_at: now, sent_at: now })
+  });
+  if (!upd.ok) console.error("Edit sent but status not saved:", upd.status);
+  return json(200, { ok: true, to: row.email });
+}
+
 // A visit to a prospect's own link. Resolved here, server side. The answer is
 // only whether the link was valid, so nothing about the prospect leaks.
 async function handleReferralVisit(request, env) {
@@ -2978,6 +3130,8 @@ export default {
     if (url.pathname === "/api/order-refund") return handleOrderRefund(request, env);
     if (url.pathname === "/api/supplier-interest") return handleSupplierInterest(request, env);
     if (url.pathname === "/api/referral-visit") return handleReferralVisit(request, env);
+    if (url.pathname === "/api/edit-request") return handleEditRequest(request, env);
+    if (url.pathname === "/api/edit-send") return handleEditSend(request, env);
 
     // /join/<code> is the short invite link. The URL stays as typed; the
     // seller page reads the code from the path.

@@ -72,6 +72,8 @@ const INCLUDE = [
   "shell.js",
   "folders.js",
   "lookbook.js",
+  "edit.js",
+  "edits.js", // admin: personal shopping requests
   "study.js",
   "submit.js",
   "apply.js",

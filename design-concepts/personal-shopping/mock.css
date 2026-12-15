@@ -1,0 +1,112 @@
+/* Mockup-only styles: the admin screens, the customer email, and the board.
+   Not part of the site. */
+
+/* —— Admin (matches design-concepts/admin-dashboard-mockup.jpg) —— */
+body.adm { background: #FAF9F6; font-family: var(--font-sans); }
+.adm-wrap { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 100vh; }
+.adm-side { border-right: 1px solid var(--border); background: #fff; padding: 22px 0; }
+.adm-side img { width: 64px; margin: 0 0 22px 22px; }
+.adm-side a { display: flex; justify-content: space-between; align-items: center; min-height: 0; padding: 9px 22px; font-family: var(--font); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); text-decoration: none; }
+.adm-side a.on { background: var(--purple-deep); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+.adm-side a .n { background: var(--accent); color: #fff; font-size: 9px; padding: 1px 6px; letter-spacing: 0; }
+.adm-main { padding: 26px 26px 40px; min-width: 0; }
+.adm-eyebrow { font-family: var(--font); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-faint); margin: 0 0 6px; }
+.adm-h1 { margin: 0 0 4px; font-family: var(--font-sans); font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+.adm-sub { margin: 0 0 20px; font-family: var(--font); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+.adm-pipe { display: grid; grid-template-columns: repeat(6, 1fr); border: 1px solid var(--border); background: #fff; margin-bottom: 22px; }
+.adm-pipe div { padding: 11px 12px; border-left: 1px solid var(--border); }
+.adm-pipe div:first-child { border-left: 0; }
+.adm-pipe small { display: block; font-family: var(--font); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+.adm-pipe b { display: block; margin-top: 4px; font-family: var(--font-sans); font-size: 22px; font-weight: 600; }
+.adm-pipe div.hot b { color: var(--accent); }
+.adm-cols { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 22px; align-items: start; }
+.adm-list { border: 1px solid var(--border); background: #fff; }
+.adm-list .row { padding: 12px 14px; border-top: 1px solid var(--border); }
+.adm-list .row:first-child { border-top: 0; }
+.adm-list .row.on { background: var(--purple-deep); box-shadow: inset 2px 0 0 var(--accent); }
+.adm-list .row.dim { opacity: 0.55; }
+.adm-list .q { margin: 0 0 4px; font-size: 13px; line-height: 1.35; color: var(--text); }
+.adm-list .m { margin: 0; font-family: var(--font); font-size: 10px; color: var(--text-faint); }
+.tag { display: inline-block; margin-top: 7px; padding: 2px 7px; font-family: var(--font); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; background: #ECEAE4; color: var(--text-dim); }
+.tag.new { background: #FBF0D3; color: #7a5b12; }
+.tag.work { background: #E6ECFF; color: #1b3bcc; }
+.tag.ready { background: #DDF3E4; color: #1e6b3a; }
+.tag.sent { background: #ECEAE4; color: var(--text-dim); }
+.adm-card { border: 1px solid var(--border); background: #fff; padding: 20px 22px; }
+.adm-card + .adm-card { margin-top: 16px; }
+.adm-req { margin: 0 0 8px; font-family: var(--font-serif); font-weight: 600; font-size: 1.7rem; letter-spacing: -0.02em; line-height: 1.1; }
+.adm-meta { margin: 0; font-family: var(--font); font-size: 10px; line-height: 1.7; color: var(--text-dim); }
+.adm-meta a { color: var(--accent); text-decoration: none; }
+.adm-h2 { margin: 0 0 12px; font-family: var(--font); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-faint); }
+table.adm-t { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+.adm-t th:nth-child(1), .adm-t td:nth-child(1) { width: 22px; }
+.adm-t th:nth-child(2) { width: 17%; }
+.adm-t th:nth-child(3) { width: 9%; }
+.adm-t th:nth-child(5) { width: 22%; }
+.adm-t th:nth-child(6) { width: 15%; }
+.adm-t th:nth-child(7), .adm-t td:nth-child(7) { width: 26px; }
+.adm-t td.nm a { word-break: break-all; }
+.adm-t th { text-align: left; font-family: var(--font); font-size: 9px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); padding: 0 10px 8px 0; border-bottom: 1px solid var(--border); }
+.adm-t td { vertical-align: top; padding: 11px 10px 11px 0; border-bottom: 1px dotted var(--border); line-height: 1.45; color: var(--text); }
+.adm-t td.nm b { display: block; font-weight: 600; font-size: 13px; }
+.adm-t td.nm a { font-family: var(--font); font-size: 10px; color: var(--accent); text-decoration: none; }
+.adm-t td.ty { font-family: var(--font); font-size: 10px; color: var(--text-dim); }
+.adm-t td.fd { font-family: var(--font); font-size: 10px; line-height: 1.55; color: var(--text-dim); }
+.adm-t td.un { font-size: 11px; color: var(--text-dim); }
+.adm-t td.un.none { color: var(--text-faint); }
+.chk { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--text); background: var(--text); color: #fff; font-size: 10px; line-height: 13px; text-align: center; }
+.chk.off { background: #fff; color: transparent; border-color: var(--border-light); }
+.seen { color: #1e6b3a; }
+.unseen { color: #a84b3f; }
+.adm-actions { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.abtn { padding: 11px 18px; font-family: var(--font); font-size: 11px; letter-spacing: 0.06em; border: 1px solid var(--text); background: var(--text); color: #fff; cursor: default; }
+.abtn.ghost { background: #fff; color: var(--text); border-color: var(--border-light); }
+.adm-note { margin: 14px 0 0; font-family: var(--font); font-size: 10px; line-height: 1.6; color: var(--text-faint); }
+.cand-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cand { border: 1px solid var(--border); background: #fff; padding: 16px; display: grid; grid-template-columns: 96px 1fr; gap: 16px; }
+.cand .ph { aspect-ratio: 4 / 5; background: var(--image-bg); border: 1px solid var(--border); display: grid; place-items: center; font-family: var(--font); font-size: 9px; letter-spacing: 0.14em; color: var(--text-faint); text-transform: uppercase; }
+.cand h3 { margin: 0 0 2px; font-family: var(--font-serif); font-weight: 600; font-size: 1.25rem; letter-spacing: -0.01em; }
+.cand .lk { font-family: var(--font); font-size: 10px; color: var(--accent); }
+.cand dl { margin: 10px 0 0; font-size: 12px; line-height: 1.5; }
+.cand dt { margin-top: 8px; font-family: var(--font); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-faint); }
+.cand dd { margin: 2px 0 0; color: var(--text); }
+.cand .adm-actions { margin-top: 14px; grid-column: 1 / -1; }
+
+/* —— Customer email —— */
+body.mail { background: #F4F3EF; font-family: var(--font-sans); padding: 36px 0; }
+.mail-card { width: 560px; margin: 0 auto; background: #fff; border: 1px solid var(--border); }
+.mail-head { padding: 14px 24px; border-bottom: 1px solid var(--border); font-family: var(--font); font-size: 10px; line-height: 1.8; color: var(--text-faint); }
+.mail-head b { color: var(--text-dim); font-weight: 400; }
+.mail-body { padding: 28px 28px 30px; }
+.mail-body img.logo { width: 58px; margin-bottom: 26px; }
+.mail-body h1 { margin: 0 0 6px; font-family: var(--font-serif); font-weight: 600; font-size: 1.9rem; letter-spacing: -0.02em; line-height: 1.1; }
+.mail-body p { margin: 0 0 16px; font-family: var(--font); font-size: 12px; line-height: 1.7; color: var(--text-dim); }
+.mail-item { padding: 14px 0; border-top: 1px dotted var(--border-light); }
+.mail-item .n { display: flex; justify-content: space-between; align-items: baseline; }
+.mail-item .n a { font-family: var(--font-serif); font-weight: 600; font-size: 1.15rem; color: var(--accent); text-decoration: none; letter-spacing: -0.01em; min-height: 0; }
+.mail-item .n span { font-family: var(--font); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-faint); }
+.mail-item p { margin: 5px 0 0; }
+.mail-sign { margin-top: 18px; padding-top: 14px; border-top: 1px dotted var(--border-light); }
+
+/* —— Board —— */
+body.board { background: #E9E7E1; font-family: var(--font-sans); margin: 0; padding: 56px 64px 72px; width: 2780px; overflow-x: hidden; }
+.b-title { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; }
+.b-title h1 { margin: 0; font-family: var(--font-serif); font-weight: 600; font-size: 54px; letter-spacing: -0.03em; line-height: 1; }
+.b-title p { margin: 0; font-family: var(--font); font-size: 13px; color: var(--text-dim); text-align: right; line-height: 1.7; }
+.b-flow { display: flex; gap: 0; margin: 22px 0 46px; border: 1px solid var(--text); background: #fff; }
+.b-flow div { flex: 1; padding: 12px 16px; border-left: 1px solid var(--border-light); font-family: var(--font); font-size: 12px; letter-spacing: 0.04em; }
+.b-flow div:first-child { border-left: 0; }
+.b-flow small { display: block; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+.b-section { margin: 54px 0 20px; font-family: var(--font); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); border-top: 1px solid var(--text); padding-top: 12px; }
+.b-row { display: flex; gap: 44px; align-items: flex-start; }
+.b-cell { flex: none; }
+.b-label { margin: 0 0 10px; font-family: var(--font); font-size: 13px; letter-spacing: 0.04em; color: var(--text); }
+.b-label b { display: inline-block; min-width: 30px; color: var(--accent); }
+.b-cap { margin: 12px 0 0; max-width: 1280px; font-family: var(--font); font-size: 12px; line-height: 1.65; color: var(--text-dim); }
+.b-win { background: #fff; border: 1px solid var(--text); box-shadow: 8px 8px 0 rgba(21, 21, 26, 0.08); overflow: hidden; }
+.b-bar { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; background: #F2F1ED; border-bottom: 1px solid var(--text); font-family: var(--font); font-size: 11px; color: var(--text-dim); }
+.b-bar i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--text-faint); }
+.b-bar span { margin-left: 10px; }
+.b-win iframe { display: block; border: 0; background: #fff; }
+.b-phone { border: 1px solid var(--text); border-radius: 30px; overflow: hidden; background: #fff; box-shadow: 8px 8px 0 rgba(21, 21, 26, 0.08); padding: 0; }
+.b-phone iframe { display: block; border: 0; }
