@@ -2997,13 +2997,18 @@ function buildEditEmail(row, site) {
   const mono = "font-family:'Courier New',Courier,monospace;";
   const items = picks.map(p => {
     const link = safeUrl(p.link);
+    const img = /^https:\/\//i.test(String(p.image || "")) ? String(p.image) : "";
     const name = link
       ? `<a href="${escapeHTML(link)}" style="color:#244CFF;text-decoration:none;">${escapeHTML(p.name)}</a>`
       : escapeHTML(p.name);
-    return `<tr><td style="padding:14px 0;border-top:1px dotted #bbb;">
-      <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:18px;">${name}
-        <span style="${mono}font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8A8882;font-weight:normal;float:right;">${escapeHTML(p.type || "")}</span></div>
-      <div style="${mono}font-size:12px;line-height:1.7;color:#4A4A47;margin-top:4px;">${escapeHTML(p.why || "")}</div></td></tr>`;
+    const photo = img
+      ? `<td width="132" valign="top" style="padding:14px 16px 14px 0;border-top:1px dotted #bbb;">${link ? `<a href="${escapeHTML(link)}">` : ""}<img src="${escapeHTML(img)}" width="116" alt="${escapeHTML(p.name)}" style="display:block;width:116px;height:auto;border:1px solid #e3e1db;" />${link ? "</a>" : ""}</td>`
+      : "";
+    return `<tr>${photo}<td valign="top" style="padding:14px 0;border-top:1px dotted #bbb;">
+      <div style="${mono}font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8A8882;">${escapeHTML(p.type || "")}</div>
+      <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:18px;margin-top:2px;">${name}</div>
+      <div style="${mono}font-size:12px;line-height:1.7;color:#4A4A47;margin-top:4px;">${escapeHTML(p.why || "")}</div>
+      ${link ? `<div style="${mono}font-size:11px;margin-top:6px;"><a href="${escapeHTML(link)}" style="color:#244CFF;">${escapeHTML(link.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))} →</a></div>` : ""}</td></tr>`;
   }).join("");
   const note = String(row.note || "").trim();
   const html = `<div style="background:#fff;color:#15151A;max-width:560px;margin:0 auto;padding:28px;">
@@ -3021,6 +3026,55 @@ function buildEditEmail(row, site) {
     "none of these are a promise of an exact match. reply to this email with anything you want us to look at again.", "", "— poda"
   ].join("\n");
   return { subject: "your edit from poda", html, text };
+}
+
+/* /api/link-image: for a pick that is not an Instagram post. Reads the page the
+   admin pasted, finds its preview photo and hands it back so the admin can
+   save it to poda's own storage. Admin only. Public https addresses only. */
+function isPublicHttps(u) {
+  if (u.protocol !== "https:") return false;
+  const h = u.hostname.toLowerCase();
+  if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal")) return false;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(h) || h.includes(":")) return false;
+  return true;
+}
+async function handleLinkImage(request, env) {
+  if (request.method !== "POST") return json(405, { error: "Method not allowed." });
+  const auth = await verifyAdmin(request, env, "read a link");
+  if (!auth.ok) return json(auth.status, { error: auth.error });
+  let body;
+  try { body = await request.json(); } catch (e) { return json(400, { error: "Send JSON." }); }
+  let page;
+  try { page = new URL(String((body && body.url) || "").trim()); } catch (e) { return json(400, { error: "That is not a web address." }); }
+  if (!isPublicHttps(page)) return json(400, { error: "Use a public https link." });
+
+  const ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+  const result = { link: page.toString(), title: "", image: "", mime: "", why: "" };
+  try {
+    const res = await fetch(page.toString(), { headers: { "user-agent": ua, accept: "text/html,*/*" }, redirect: "follow" });
+    if (!res.ok) { result.why = `the page answered ${res.status}`; return json(200, result); }
+    const html = (await res.text()).slice(0, 400000);
+    result.title = cleanText(metaContent(html, "og:title") || (html.match(/<title[^>]*>([^<]*)</i) || [])[1] || "", 120);
+    const og = metaContent(html, "og:image") || metaContent(html, "twitter:image");
+    if (!og) { result.why = "the page has no preview photo"; return json(200, result); }
+    let img;
+    try { img = new URL(og, res.url || page); } catch (e) { result.why = "the photo address was not valid"; return json(200, result); }
+    if (!isPublicHttps(img)) { result.why = "the photo is not on a public https address"; return json(200, result); }
+    const pic = await fetch(img.toString(), { headers: { "user-agent": ua, referer: page.origin + "/", accept: "image/*" } });
+    if (!pic.ok) { result.why = `the photo answered ${pic.status}`; return json(200, result); }
+    const mime = (pic.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!/^image\/(jpeg|png|webp)$/.test(mime)) { result.why = `the photo came back as ${mime || "an unknown type"}`; return json(200, result); }
+    const bytes = new Uint8Array(await pic.arrayBuffer());
+    if (!bytes.length || bytes.length > IG_MAX_IMAGE_BYTES) { result.why = bytes.length ? "the photo was over 8 MB" : "the photo was empty"; return json(200, result); }
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    result.image = `data:${mime};base64,${btoa(binary)}`;
+    result.mime = mime;
+    return json(200, result);
+  } catch (e) {
+    result.why = "the page could not be reached";
+    return json(200, result);
+  }
 }
 
 async function handleEditSend(request, env) {
@@ -3132,6 +3186,7 @@ export default {
     if (url.pathname === "/api/referral-visit") return handleReferralVisit(request, env);
     if (url.pathname === "/api/edit-request") return handleEditRequest(request, env);
     if (url.pathname === "/api/edit-send") return handleEditSend(request, env);
+    if (url.pathname === "/api/link-image") return handleLinkImage(request, env);
 
     // /join/<code> is the short invite link. The URL stays as typed; the
     // seller page reads the code from the path.

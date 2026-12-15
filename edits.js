@@ -23,7 +23,7 @@
   const TYPES = ["brand", "store", "reworked brand", "archive store", "piece", "other"];
   const SEEN = { viewed: "viewed", "not viewed": "not viewed" };
 
-  const S = { rows: [], openId: null, loaded: false, error: "", note: "" };
+  const S = { rows: [], openId: null, loaded: false, error: "", note: "", studies: null, picker: false, msgs: {} };
 
   const db = () => window.PodaDB.getClient();
   const main = () => document.getElementById("adminMain");
@@ -95,25 +95,69 @@
       </button>`).join("")}</div>`;
   }
 
+  // One pick is a card: photo on the left, the words on the right, full width
+  // and wrapping, so nothing is cut off. The sourcing details sit in a small
+  // grid underneath.
   function pickHTML(p, i, locked) {
     const dis = locked ? " disabled" : "";
-    const f = (key, label, ph) => `<label class="ed-f"><span>${label}</span><input type="text" data-ed-pick="${i}" data-k="${key}" value="${esc(p[key] || "")}" placeholder="${esc(ph || "")}"${dis} /></label>`;
+    const key = (k, v) => `data-ed-pick="${i}" data-k="${k}"${dis}`;
+    const opts = (list, cur) => list.map(([v, t]) => `<option value="${esc(v)}"${(cur || "") === v ? " selected" : ""}>${esc(t)}</option>`).join("");
+    const msg = S.msgs[i] ? `<p class="ed-fine ed-pick__msg">${esc(S.msgs[i])}</p>` : "";
     return `<div class="ed-pick">
-      <div class="ed-pick__top">
-        <label class="ed-inc"><input type="checkbox" data-ed-pick="${i}" data-k="include"${p.include !== false ? " checked" : ""}${dis} /><span>${i + 1}</span></label>
-        ${f("name", "name", "@handle or brand")}
-        ${f("link", "link", "https://…")}
-        <label class="ed-f ed-f--s"><span>type</span><select data-ed-pick="${i}" data-k="type"${dis}>${[""].concat(TYPES).map(t => `<option value="${esc(t)}"${(p.type || "") === t ? " selected" : ""}>${esc(t || "choose")}</option>`).join("")}</select></label>
-        ${locked ? "" : `<button type="button" class="ed-x" data-ed-rm="${i}" aria-label="Remove pick">×</button>`}
+      <div class="ed-pick__img">
+        ${p.image ? `<img src="${esc(p.image)}" alt="" />` : `<div class="ed-pick__none">no photo yet</div>`}
+        ${locked ? "" : `<label class="ed-up">upload photo<input type="file" accept="image/*" data-ed-file="${i}" hidden /></label>`}
       </div>
-      <div class="ed-pick__bot">
-        <label class="ed-f ed-f--w"><span>why it fits</span><input type="text" data-ed-pick="${i}" data-k="why" value="${esc(p.why || "")}" placeholder="one line, in poda's voice"${dis} /></label>
-        <label class="ed-f"><span>where tracy found it</span><input type="text" data-ed-pick="${i}" data-k="found" value="${esc(p.found || "")}" placeholder="Index entry, @account, web…"${dis} /></label>
-        <label class="ed-f ed-f--s"><span>she opened it?</span><select data-ed-pick="${i}" data-k="seen"${dis}>${["", "viewed", "not viewed"].map(t => `<option value="${esc(t)}"${(p.seen || "") === t ? " selected" : ""}>${esc(t || "choose")}</option>`).join("")}</select></label>
-        <label class="ed-f"><span>uncertainty</span><input type="text" data-ed-pick="${i}" data-k="uncertainty" value="${esc(p.uncertainty || "")}" placeholder="none, or what to confirm"${dis} /></label>
-        <label class="ed-f ed-f--s"><span>index candidate</span><select data-ed-pick="${i}" data-k="candidate"${dis}>${[["", "no"], ["pending", "yes, for approval"], ["added", "added"], ["passed", "passed"]].map(([v, t]) => `<option value="${v}"${(p.candidate || "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <div class="ed-pick__main">
+        <div class="ed-pick__head">
+          <label class="ed-inc"><input type="checkbox" ${key("include")}${p.include !== false ? " checked" : ""} /><span>${i + 1} · in the edit</span></label>
+          <span class="ed-src">${p.source === "index" ? "from the Index" : "from a link"}</span>
+          ${locked ? "" : `<button type="button" class="ed-x" data-ed-rm="${i}" aria-label="Remove pick">×</button>`}
+        </div>
+        <label class="ed-f"><span>name</span><textarea class="ed-big" rows="1" ${key("name")} placeholder="@handle or brand">${esc(p.name || "")}</textarea></label>
+        <div class="ed-pick__row">
+          <label class="ed-f ed-f--s"><span>type</span><select ${key("type")}>${opts([["", "choose"]].concat(TYPES.map(t => [t, t])), p.type)}</select></label>
+          <label class="ed-f ed-f--grow"><span>link</span><input type="text" ${key("link")} value="${esc(p.link || "")}" placeholder="https://…" /></label>
+          ${locked ? "" : `<button type="button" class="admin-newitem ed-getphoto" data-ed-getphoto="${i}">get photo</button>`}
+        </div>
+        <label class="ed-f"><span>why it fits</span><textarea rows="1" ${key("why")} placeholder="one line, in poda's voice">${esc(p.why || "")}</textarea></label>
+        <div class="ed-pick__grid">
+          <label class="ed-f"><span>where tracy found it</span><input type="text" ${key("found")} value="${esc(p.found || "")}" placeholder="Index entry, @account, web…" /></label>
+          <label class="ed-f"><span>she opened it?</span><select ${key("seen")}>${opts([["", "choose"], ["viewed", "viewed"], ["not viewed", "not viewed"]], p.seen)}</select></label>
+          <label class="ed-f"><span>uncertainty</span><input type="text" ${key("uncertainty")} value="${esc(p.uncertainty || "")}" placeholder="none, or what to confirm" /></label>
+          <label class="ed-f"><span>index candidate</span><select ${key("candidate")}>${opts([["", "no"], ["pending", "yes, for approval"], ["added", "added"], ["passed", "passed"]], p.candidate)}</select></label>
+        </div>
+        ${msg}
       </div>
     </div>`;
+  }
+
+  /* —— Pick from the Index: your own entries, with their photos —— */
+  function entryName(st) {
+    const handle = String(st.instagram || "").replace(/^@+/, "");
+    const title = String(st.title || "").trim().replace(/^@+/, "");
+    if (handle && (!title || title.toLowerCase() === handle.toLowerCase())) return "@" + handle;
+    return st.title || "Untitled";
+  }
+  function entryCover(st) { return st.coverImage || (Array.isArray(st.images) && st.images[0]) || ""; }
+  async function loadStudies() {
+    if (S.studies) return;
+    try {
+      const all = await window.PodaDB.getStudies();
+      S.studies = (all || []).filter(st => st && st.kind && st.slug && st.status !== "draft");
+    } catch (e) { S.studies = []; }
+  }
+  function pickerListHTML(q) {
+    const needle = String(q || "").trim().toLowerCase();
+    const list = (S.studies || []).filter(st => !needle || (entryName(st) + " " + (st.framing || "")).toLowerCase().includes(needle)).slice(0, 48);
+    if (!list.length) return `<p class="ed-fine">${S.studies ? "Nothing in the Index matches." : "Loading the Index…"}</p>`;
+    return list.map(st => `<button type="button" class="ed-tile" data-ed-index="${esc(st.id)}">
+      <span class="ed-tile__img">${entryCover(st) ? `<img src="${esc(entryCover(st))}" alt="" loading="lazy" />` : ""}</span>
+      <span class="ed-tile__n">${esc(entryName(st))}</span><span class="ed-tile__c">${esc(st.framing || "")}</span></button>`).join("");
+  }
+  function pickerHTML() {
+    return `<div class="ed-picker"><div class="ed-picker__top"><input type="search" class="ed-picker__q" data-ed-pq placeholder="search your Index" /><button type="button" class="ed-x" data-ed-pclose aria-label="Close">×</button></div>
+      <div class="ed-picker__list" id="edPickerList">${pickerListHTML("")}</div></div>`;
   }
 
   function detailHTML() {
@@ -133,7 +177,7 @@
       <div class="ed-card">
         <p class="ed-h">tracy's shortlist · ${n} of 5 ticked${n > 5 ? " · too many, untick some" : ""}</p>
         ${picks.length ? picks.map((p, i) => pickHTML(p, i, locked)).join("") : `<p class="rel-note">No picks yet. Tracy adds 3 to 5, fewer when there are not enough good matches.</p>`}
-        ${locked ? "" : `<button type="button" class="ed-add" data-ed-add>+ add a pick</button>`}
+        ${locked ? "" : `<div class="ed-addrow"><button type="button" class="admin-newitem" data-ed-addindex>+ from the Index</button><button type="button" class="admin-newitem" data-ed-add>+ from a link</button></div>${S.picker ? pickerHTML() : ""}`}
         <p class="ed-fine">only mark a source "viewed" if the page could be opened. "not viewed" means it was private or blocked.</p>
       </div>
       <div class="ed-card">
@@ -155,7 +199,7 @@
     return `<div class="ed-card ed-cands"><p class="ed-h">index candidates from tracy · ${list.length} waiting for you</p>
       <p class="ed-fine">nothing is public until you add it. add it with the usual Index flow, then mark it added here. no customer details are shown.</p>
       ${list.map(({ r, p, i }) => `<div class="ed-cand">
-        <div><b>${esc(p.name)}</b> ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link)} ↗</a>` : ""} <span class="ed-ty">${esc(p.type || "")}</span>
+        ${p.image ? `<img class="ed-cand__img" src="${esc(p.image)}" alt="" />` : ""}<div><b>${esc(p.name)}</b> ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link)} ↗</a>` : ""} <span class="ed-ty">${esc(p.type || "")}</span>
         <p>${esc(p.why || "")}</p>
         <p class="ed-fine">source: ${esc(p.found || "not recorded")}${p.seen ? ` · ${esc(SEEN[p.seen] || p.seen)}` : ""}</p></div>
         <div class="ed-cand__b"><button type="button" class="admin-newitem" data-ed-cand="added" data-r="${esc(r.id)}" data-i="${i}">Added to Index</button>
@@ -191,6 +235,46 @@
     if (f) f.textContent = text;
   }
 
+  /* —— Photos: from the pasted link, or uploaded by hand —— */
+  async function saveDataUrl(dataUrl, mime) {
+    const blob = await (await fetch(dataUrl)).blob();
+    const ext = (mime || "image/jpeg").split("/")[1].replace("jpeg", "jpg");
+    return window.PodaDB.uploadNoteMedia(new File([blob], `edit-pick.${ext}`, { type: mime || "image/jpeg" }));
+  }
+  const IG_POST = /instagram\.com\/(p|reel|tv)\/[A-Za-z0-9_-]+/i;
+  async function getPhoto(row, i) {
+    const list = picksOf(row).slice();
+    const pick = list[i];
+    const url = String((pick && pick.link) || "").trim();
+    if (!pick) return;
+    if (!/^https:\/\//i.test(url)) { S.msgs[i] = "Paste a link that starts with https:// first."; render(); return; }
+    S.msgs[i] = "Reading the link…"; render();
+    try {
+      const isIg = IG_POST.test(url);
+      const res = await window.PodaDB.adminPost(isIg ? "/api/ig-fetch" : "/api/link-image", { url });
+      if (!res.image) throw new Error(res.why || res.error || "No photo found.");
+      S.msgs[i] = "Saving the photo…"; render();
+      pick.image = await saveDataUrl(res.image, res.mime);
+      if (!pick.name) pick.name = isIg ? (res.handle ? "@" + res.handle : "") : (res.title || "");
+      list[i] = pick; row.shortlist = list;
+      delete S.msgs[i];
+    } catch (e) {
+      S.msgs[i] = `Could not get the photo: ${e.message || "try again"}. Upload one instead.`;
+    }
+    render();
+  }
+  async function uploadPhoto(row, i, file) {
+    if (!file) return;
+    S.msgs[i] = "Saving the photo…"; render();
+    try {
+      const list = picksOf(row).slice();
+      list[i] = { ...list[i], image: await window.PodaDB.uploadNoteMedia(file) };
+      row.shortlist = list;
+      delete S.msgs[i];
+    } catch (e) { S.msgs[i] = e.message || "Could not save the photo."; }
+    render();
+  }
+
   async function onClick(e) {
     const t = e.target;
     const open = t.closest("[data-ed-open]");
@@ -199,11 +283,35 @@
     const row = openRow();
     if (t.closest("[data-ed-add]") && row) {
       const list = picksOf(row).slice();
-      list.push({ name: "", link: "", type: "", why: "", found: "", seen: "", uncertainty: "", include: true, candidate: "" });
+      list.push({ source: "link", name: "", link: "", image: "", type: "", why: "", found: "", seen: "", uncertainty: "", include: true, candidate: "" });
       row.shortlist = list;
       render();
       return;
     }
+    if (t.closest("[data-ed-addindex]") && row) {
+      S.picker = !S.picker;
+      render();
+      if (S.picker) { await loadStudies(); const l = document.getElementById("edPickerList"); if (l) l.innerHTML = pickerListHTML(""); }
+      return;
+    }
+    if (t.closest("[data-ed-pclose]")) { S.picker = false; render(); return; }
+    const tile = t.closest("[data-ed-index]");
+    if (tile && row) {
+      const st = (S.studies || []).find(x => x.id === tile.dataset.edIndex);
+      if (!st) return;
+      const list = picksOf(row).slice();
+      const nm = entryName(st);
+      list.push({
+        source: "index", studyId: st.id, name: st.framing ? `${nm} — ${st.framing}` : nm,
+        link: `${location.origin}/index/${st.slug}`, image: entryCover(st), type: "piece",
+        why: "", found: "Index entry", seen: "viewed", uncertainty: "", include: true, candidate: ""
+      });
+      row.shortlist = list;
+      render();
+      return;
+    }
+    const gp = t.closest("[data-ed-getphoto]");
+    if (gp && row) { await getPhoto(row, Number(gp.dataset.edGetphoto)); return; }
     const rm = t.closest("[data-ed-rm]");
     if (rm && row) { row.shortlist = picksOf(row).filter((_, i) => i !== Number(rm.dataset.edRm)); render(); return; }
 
@@ -250,6 +358,7 @@
     const row = openRow();
     if (!row) return;
     const t = e.target;
+    if (t.matches("[data-ed-file]")) { await uploadPhoto(row, Number(t.dataset.edFile), t.files && t.files[0]); return; }
     if (t.matches("[data-ed-status]")) {
       try { await saveRow(row, { status: t.value }); render(); } catch (err) { console.error(err); flash("could not save."); }
       return;
@@ -267,7 +376,12 @@
     if (!row) return;
     const t = e.target;
     if (t.matches("[data-ed-note]")) row.note = t.value;
-    if (t.matches("[data-ed-pick]") && t.type === "text") {
+    if (t.matches("[data-ed-pq]")) {
+      const l = document.getElementById("edPickerList");
+      if (l) l.innerHTML = pickerListHTML(t.value);
+      return;
+    }
+    if (t.matches("[data-ed-pick]") && (t.type === "text" || t.tagName === "TEXTAREA")) {
       const i = Number(t.dataset.edPick);
       const list = picksOf(row).slice();
       list[i] = { ...list[i], [t.dataset.k]: t.value };
