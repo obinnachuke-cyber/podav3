@@ -85,7 +85,7 @@
     if (state.step === "closed") {
       // The title itself is the way in: same serif and white as the other steps' titles.
       strip(`<button type="button" class="edit__qgo" data-act="open">request an edit →</button>`,
-        `<p class="edit__t">tell us what you like and we’ll put together a short edit of brands, shops, or pieces from the poda index.</p>`,
+        `<p class="edit__t">tell us what you like and we’ll put together a short edit of brands, shops, or pieces, from the poda index that we think are right for you.</p>`,
         "");
       if (focus) slot.querySelector(".edit__qgo").focus();
       return;
