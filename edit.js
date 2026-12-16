@@ -1,7 +1,7 @@
 /* ============================================================
    edit.js — Edit: personal shopping, on the Index page.
 
-   One strip that never changes height. It moves through four states in
+   One strip that expands to fit its contents. It moves through four states in
    place: closed, step 1 (email), step 2 (the request), confirmation.
 
    The email is saved first, as an INQUIRY subscriber, the same way the
@@ -16,9 +16,9 @@
 
   const INQ_KEY = "poda:inquiryEmail";
   const EXAMPLES = [
-    "brands similar to Prada Sport",
-    "archive stores with technical outerwear",
-    "more pieces like something in the Index"
+    "i want pants that feel more interesting than jeans",
+    "i like prada sport. what else should i look at?",
+    "i need an everyday jacket but don’t know where to start"
   ];
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -85,7 +85,7 @@
     if (state.step === "closed") {
       // The title itself is the way in: same serif and white as the other steps' titles.
       strip(`<button type="button" class="edit__qgo" data-act="open">request an edit →</button>`,
-        `<p class="edit__t">tell us what you like and we’ll put together a short edit of brands, shops, or pieces, from the poda index that we think are right for you.</p>`,
+        `<p class="edit__t">tell us what you have in mind. we’ll put together a short edit of brands, pieces, and stores worth discovering.</p>`,
         "");
       if (focus) slot.querySelector(".edit__qgo").focus();
       return;
@@ -107,18 +107,19 @@
     if (state.step === "request") {
       strip("what are you looking for?",
         `<form novalidate data-form="request">
+          <p class="edit__fine edit__intro">a piece, a brand, an Index post, or just a feeling.</p>
           <div class="edit__row edit__row--stack-m">
-            <textarea class="edit__text" name="request" maxlength="1000" aria-label="What are you looking for?" placeholder="${esc(EXAMPLES[0])}">${esc(state.request)}</textarea>
+            <textarea class="edit__text" name="request" maxlength="1000" aria-label="What are you looking for?" placeholder="tell us what you have in mind" aria-describedby="editExamples editFine">${esc(state.request)}</textarea>
             <button class="edit__btn" type="submit">send request →</button>
           </div>
           <input class="edit__hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <p class="edit__fine">private to us. you can ask for a specific piece, but we can’t promise an exact match.</p>
+          <p class="edit__fine edit__examples" id="editExamples">for example: ${EXAMPLES.map(x => `“${esc(x)}”`).join(" · ")}</p>
+          <p class="edit__fine" id="editFine">for discovering something new; we don’t track down specific items.</p>
           <p class="edit__msg" role="alert" hidden></p>
         </form>`,
         `<span class="edit__step">2/2</span>${CLOSE}`);
       const ta = slot.querySelector(".edit__text");
       if (focus) ta.focus();
-      startCycle(ta);
       state.openedAt = Date.now();
       return;
     }
@@ -126,21 +127,6 @@
     strip("got it.",
       `<p class="edit__t">we aim to get back to you within a day with your edit.<br><span class="edit__faint">we’ll write to ${esc(state.email)}</span></p>`,
       CLOSE);
-  }
-
-  // The three examples take turns as grey ghost text. They are hints, not choices.
-  function startCycle(ta) {
-    if (reduceMotion) return;
-    let i = 0;
-    cycleTimer = setInterval(() => {
-      if (!document.body.contains(ta) || ta.value) return;
-      ta.classList.add("is-fade");
-      setTimeout(() => {
-        i = (i + 1) % EXAMPLES.length;
-        ta.placeholder = EXAMPLES[i];
-        ta.classList.remove("is-fade");
-      }, 260);
-    }, 3000);
   }
 
   function message(form, text) {

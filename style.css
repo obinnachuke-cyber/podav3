@@ -4789,3 +4789,10 @@ body.shop-empty-page { background: var(--bg-box); }
   .edit__row--stack-m .edit__text { flex: 0 0 auto; }
   .edit__row--stack-m .edit__btn { width: 100%; height: 36px; }
 }
+
+/* Request an Edit: allow copy and examples to fit on every screen. */
+.edit { height: auto; min-height: var(--edit-h); overflow: visible; padding-top: 14px; padding-bottom: 14px; }
+.edit__in { height: auto; min-height: calc(var(--edit-h) - 28px); }
+.edit__intro { margin: 0 0 7px; }
+.edit__examples { max-width: 560px; line-height: 1.5; }
+.index-edit-slot { margin: 0 0 24px; }
