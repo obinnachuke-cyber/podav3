@@ -1,6 +1,11 @@
 /* ============================================================
    edits.js — Admin > Edits: personal shopping requests.
 
+   Treat a named piece or brand as a clue to taste. Use the Index as a
+   starting point and propose considered new brands, pieces and stores.
+   If the request appears to ask only for an exact item, flag it for Obinna
+   to clarify; do not invent preferences. Obinna reviews every recommendation.
+
    A request comes in from the Index. Tracy researches and fills in a
    shortlist of 3 to 5 picks. Obinna reviews it here and approves it: one
    button emails the edit to the visitor. Nothing is sent without that click.
@@ -175,6 +180,7 @@
           <select data-ed-status>${["new", "researching", "ready"].map(s => `<option value="${s}"${r.status === s ? " selected" : ""}>${esc(STATUS[s])}</option>`).join("")}</select></label>`}
       </div>
       <div class="ed-card">
+        <p class="ed-fine">use named pieces and brands as starting points for discovery. if the request calls only for an exact item, flag it for obinna to clarify.</p>
         <p class="ed-h">tracy's shortlist · ${n} of 5 ticked${n > 5 ? " · too many, untick some" : ""}</p>
         ${picks.length ? picks.map((p, i) => pickHTML(p, i, locked)).join("") : `<p class="rel-note">No picks yet. Tracy adds 3 to 5, fewer when there are not enough good matches.</p>`}
         ${locked ? "" : `<div class="ed-addrow"><button type="button" class="admin-newitem" data-ed-addindex>+ from the Index</button><button type="button" class="admin-newitem" data-ed-add>+ from a link</button></div>${S.picker ? pickerHTML() : ""}`}
