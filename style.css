@@ -4742,8 +4742,9 @@ body.shop-empty-page { background: var(--bg-box); }
 .edit__aux { display: flex; align-items: center; gap: 10px; }
 .edit__go { padding: 0; border: 0; background: none; font-family: var(--font); font-size: 11px; letter-spacing: 0.04em; color: var(--band-purple-text); cursor: pointer; white-space: nowrap; }
 .edit__go:hover, .edit__go:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
-.edit__qgo { display: inline-flex; align-items: center; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer; }
-.edit__qgo:hover, .edit__qgo:focus-visible { text-decoration: underline; text-underline-offset: 4px; outline: none; }
+.edit__qgo { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1.5px solid currentColor; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
+.edit__qgo:hover, .edit__qgo:focus-visible { background: #fff; color: var(--accent); outline: none; }
+.edit__qgo:active { opacity: 0.85; }
 .edit__step { font-family: var(--font); font-size: 9px; letter-spacing: 0.14em; color: var(--band-purple-text); opacity: 0.75; }
 .edit__x { min-height: 0; padding: 0 4px; border: 0; background: none; font-size: 20px; line-height: 1; color: var(--band-purple-text); opacity: 0.8; cursor: pointer; }
 .edit__x:hover { opacity: 1; }
