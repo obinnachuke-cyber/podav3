@@ -1341,6 +1341,7 @@ function bindMainEvents() {
     if (event.target.closest("[data-new-folder-update]")) { addFolderUpdate(); return; }
     if (event.target.closest("[data-save-edit-details]")) { saveEditDetails(); return; }
     if (event.target.closest("[data-export-subscribers]")) { exportSubscribersCSV(); return; }
+    if (event.target.closest("[data-add-subscriber]")) { addSubscriberByHand(); return; }
     // Invite sits inside a [data-no-edit] cell (so it doesn't open the row
     // modal), so it must be handled before the no-edit guard below.
     const inviteBtn = event.target.closest("[data-supplier-invite]");
@@ -1428,6 +1429,13 @@ function bindMainEvents() {
       try {
         const patch = { status: newStatus };
         if (newStatus === "UNSUBSCRIBED") patch.unsubscribedAt = new Date().toISOString();
+        // Promoting someone to ACTIVE by hand: record that it was done by hand and when,
+        // so the export does not show an active subscriber with no consent on file.
+        if (newStatus === "ACTIVE" && !sub.consent) {
+          patch.consent = true;
+          patch.consentAt = new Date().toISOString();
+          patch.consentNote = "set to active by hand in admin";
+        }
         const merged = await window.PodaDB.updateSubscriber(id, patch);
         Object.assign(sub, merged);
       } catch (error) {
@@ -2032,6 +2040,13 @@ function renderSubscribers() {
     <p class="subscriber-stats">
       ${activeCount} active subscriber${activeCount === 1 ? "" : "s"} · ${recentCount} in the last 7 days
     </p>
+    <form class="sub-add" id="subAddForm" novalidate onsubmit="return false">
+      <input type="email" id="subAddEmail" placeholder="email" autocomplete="off" aria-label="Email to add" />
+      <input type="text" id="subAddName" placeholder="first name (optional)" autocomplete="off" aria-label="First name" />
+      <input type="text" id="subAddHow" placeholder="how they agreed, e.g. replied yes" autocomplete="off" aria-label="How they agreed" />
+      <button type="button" class="btn btn--primary" data-add-subscriber>Add to the list</button>
+      <span class="sub-add__msg" id="subAddMsg" role="status"></span>
+    </form>
     ${subs.length === 0
       ? `<p class="admin-empty">No subscribers yet.</p>`
       : `<div class="table-wrap">
@@ -2046,8 +2061,47 @@ function renderSubscribers() {
   `;
 }
 
+// Add one person to the list by hand. The "how they agreed" note is required and is stored
+// on the record, so every hand-added address has a reason on file.
+async function addSubscriberByHand() {
+  const emailEl = document.getElementById("subAddEmail");
+  const nameEl = document.getElementById("subAddName");
+  const howEl = document.getElementById("subAddHow");
+  const msgEl = document.getElementById("subAddMsg");
+  if (!emailEl || !howEl || !msgEl) return;
+  const say = text => { msgEl.textContent = text; };
+
+  const email = emailEl.value.trim().toLowerCase();
+  const how = howEl.value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { say("Enter a valid email."); return; }
+  if (!how) { say("Say how they agreed. It is saved with the address."); return; }
+
+  // Already on file? Promote an inquiry, but never re-add someone who unsubscribed or was suppressed.
+  const existing = subscriberState.subscribers.find(s => (s.email || "").toLowerCase() === email);
+  try {
+    if (existing) {
+      if (existing.status === "ACTIVE") { say("Already on the list."); return; }
+      if (existing.status !== "INQUIRY") { say(`Not added: this address is ${existing.status.toLowerCase()}.`); return; }
+      const merged = await window.PodaDB.updateSubscriber(existing.id, {
+        status: "ACTIVE", consent: true, consentAt: new Date().toISOString(), consentNote: how
+      });
+      Object.assign(existing, merged);
+    } else {
+      const res = await window.PodaDB.subscribe({
+        email, firstName: nameEl.value.trim(), source: "manual", status: "ACTIVE", consent: true, consentNote: how
+      });
+      if (res.duplicate) { say("That address is already saved."); return; }
+      subscriberState.subscribers = await window.PodaDB.getSubscribers();
+    }
+  } catch (error) {
+    say("Could not save. Check your connection and try again.");
+    return;
+  }
+  renderCurrentView();
+}
+
 function subscribersToCSV(subs) {
-  const header = ["email", "firstName", "source", "status", "consent", "consentAt", "createdAt"];
+  const header = ["email", "firstName", "source", "status", "consent", "consentAt", "consentNote", "createdAt"];
   const escapeCSV = value => {
     const str = String(value ?? "");
     return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;

@@ -2985,3 +2985,11 @@ body.admin-body { overflow-x: clip; }
 @media (max-width: 900px) { .ed-cols { grid-template-columns: 1fr; } .ed-pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ed-f--row { flex-direction: row; align-items: center; gap: 10px; }
 .ed-f--row select { width: auto; }
+
+/* Subscribers: add by hand */
+.sub-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+.sub-add input { flex: 1 1 180px; min-width: 0; height: 36px; min-height: 0; padding: 0 12px; border: 1px solid var(--border-light); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; border-radius: 0; box-sizing: border-box; }
+.sub-add input:focus { outline: none; border-color: var(--text); }
+.sub-add .btn { height: 36px; min-height: 0; }
+.sub-add__msg { flex: 1 0 100%; font-family: var(--font); font-size: 11px; color: var(--text-dim); }
+.sub-add__msg:empty { display: none; }
