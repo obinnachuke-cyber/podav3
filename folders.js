@@ -1234,7 +1234,6 @@
             </div>
             ${folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : ""}
           </header>
-          ${closed ? "" : `<div class="edit-slot" id="editStrip"></div>`}
           <section class="ff-bmain">
             <div class="ff-looking">
               <h2 class="ff-looking__h">take a look below at the <span class="ff-looking__w" data-ff-swap>items</span> <span class="ff-looking__t">we’re looking at</span></h2>
