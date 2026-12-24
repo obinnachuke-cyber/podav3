@@ -2,7 +2,7 @@
 .inbox-stage{
   display:flow-root;
   background:#181e41;
-  background:color-mix(in srgb,var(--text) 83%,var(--accent));
+  
   color:var(--bg);
 }
 main,dialog{font:16px var(--font-sans)}
@@ -20,12 +20,12 @@ footer,.list h2,.row .meta,.mailLink{font:bold 12px var(--mono);text-transform:u
 .desk>*{position:absolute}
 /* The four prints retain their own colors. */
 .print{overflow:hidden}
-.open-print{display:block;width:100%;height:100%;cursor:zoom-in}
-.open-print img{width:100%;height:100%;object-fit:cover}
+
+.print img{display:block;width:100%;height:100%;object-fit:cover}
 .open-print:focus-visible{outline:3px solid var(--accent-2);outline-offset:-4px}
-.partners{top:17%;width:38%;aspect-ratio:1;right:0;z-index:-2}
+
 .echo{right:5%;bottom:0;width:21.5%;aspect-ratio:4/5;box-shadow:0 0 0 1px var(--border)}
-.rush{left:0;bottom:2%;width:51%;height:39%;z-index:-1}
+.rush{top:17%;width:38%;aspect-ratio:1;right:0;z-index:-2}
 .rush img{object-position:50% 44%}
 .paper:before{content:"";inset:0;position:absolute;pointer-events:none;z-index:1}
 .paper{outline:1px solid var(--border);box-shadow:3px 4px 0 rgba(21,21,26,.075);left:2.2%;top:0;width:56%;height:69%;background:var(--bg);color:var(--text);padding:1.75cqw 2cqw;overflow:hidden}
@@ -73,7 +73,7 @@ footer,.list h2,.row .meta,.mailLink{font:bold 12px var(--mono);text-transform:u
 .entry button{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:0 14px;height:39px}
 .notice{font:12px var(--mono);color:var(--text-dim)}
 .cover{bottom:0;left:22%;width:21%;background:var(--bg-box);z-index:2}
-.cover .open-print{height:auto;aspect-ratio:4/5}
+.cover img{height:auto;aspect-ratio:4/5}
 .filename{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cover .bar{font-size:clamp(10px,1.1cqw,12px);letter-spacing:.05em;gap:2px}
 .menu{top:48%;left:45%;width:24%;z-index:3;background:var(--bg-box);padding:5px}
@@ -100,7 +100,7 @@ body:has(dialog[open]){overflow:hidden}
 .viewer-controls button{min-height:44px;padding:0 14px;text-transform:inherit}
 .viewer-controls button:hover{background:var(--accent);color:white}
 
-@media(min-width:761px) and (max-width:960px){.menu{top:51%}.slug{font-size:11px}.win form{padding:9px}.intro{gap:12px}.note-prompt{font-size:12px;letter-spacing:.08em}.entry button{padding:0 8px}.win{width:36%;right:13%}.partners{top:22%}.cover{left:21%}.read{font-size:12px}}
+@media(min-width:761px) and (max-width:960px){.menu{top:51%}.slug{font-size:11px}.win form{padding:9px}.intro{gap:12px}.note-prompt{font-size:12px;letter-spacing:.08em}.entry button{padding:0 8px}.win{width:36%;right:13%}.rush{top:22%}.cover{left:21%}.read{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){.open-print img{transition:filter .2s}.open-print:hover img{filter:brightness(1.08)}.cover:hover{box-shadow:4px 5px #000035ba}}
 
 .sub{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.feature h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding:.02em .02em .04em .07em;margin-left:-.1em}.feature:focus-visible{outline-offset:-3px}.feature{display:block}
@@ -164,10 +164,10 @@ body:has(dialog[open]){overflow:hidden}
   .entry input {width:0;font-size:16px;min-height:44px}
   .entry button {height:44px;padding:0 12px}
   .desk .print {grid-row:4;align-self:start}
-  .desk .partners {width:61%;height:61cqw}
+  
   .desk .echo {width:43%;height:53.75cqw;justify-self:end;margin-top:22cqw}
   .desk .after {width:46%;margin:51cqw 0 0 5cqw}
-  .desk .rush {width:64%;height:55cqw;justify-self:end;margin-top:60cqw}
+  .desk .rush {width:61%;height:61cqw;justify-self:start;margin-top:0}
   .art {object-fit:contain}
   .cover .bar {padding:2px 3px 2px 6px;font-size:clamp(10px,2.85cqw,12px);letter-spacing:.02em}
   .row {flex-wrap:wrap;gap:8px;overflow-wrap:anywhere}
