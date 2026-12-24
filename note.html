@@ -72,7 +72,7 @@
       if (note.issueNumber) eyebrowParts.push(`No. ${escHTML(String(note.issueNumber))}`);
       if (note.category) {
         const cat = String(note.category).toLowerCase();
-        eyebrowParts.push(`<span class="note-article__eyebrow-tag note-article__eyebrow-tag--${escHTML(cat)}">${escHTML(cat.toUpperCase())}</span>`);
+        eyebrowParts.push(`<span class="note-article__eyebrow-tag note-article__eyebrow-tag--${escHTML(cat)}">${escHTML(cat === "buy" ? "BULLISH" : cat === "sell" ? "BEARISH" : cat.toUpperCase())}</span>`);
       }
       if (dateStr) eyebrowParts.push(escHTML(dateStr));
       const eyebrowMeta = eyebrowParts.join(" · ");
@@ -148,7 +148,7 @@
             ? `<p class="note-article__substack"><a href="${escHTML(note.substackUrl)}" target="_blank" rel="noopener">Read on Substack →</a></p>`
             : ""}
           <div class="note-article__signup">
-            <p class="note-article__signup-label">Get the next Market Note by email</p>
+            <p class="note-article__signup-label">Get notes in your inbox</p>
             <div data-poda-subscribe="note-detail"></div>
           </div>
         </article>

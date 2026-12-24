@@ -40,6 +40,13 @@ const INCLUDE = [
   "item.html",
   "index-list.html", // served at /index by the Worker
   "inbox.html",
+  "desk.css",
+  "desk.js",
+  "assets/inbox/the-partners.webp",
+  "assets/inbox/echo-chamber.webp",
+  "assets/inbox/after-hours.webp",
+  "assets/inbox/rush-hour.webp",
+  "assets/inbox/lowlife.webp",
   "note.html",
   "policies.html",
   "terms.html",

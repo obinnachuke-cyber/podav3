@@ -1,81 +1,71 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="favicon.png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#244CFF" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="poda" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Inbox — poda</title>
-  <meta name="description" content="The Inbox is poda's research layer — the reasoning behind each selection. What is moving, why it matters, and what it means for the store." />
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#244CFF">
+<title>Inbox — Notes by poda</title>
+<meta name="description" content="Fashion writing from poda. Read the latest notes or browse Bullish, Bearish and Watch.">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="desk.css">
 </head>
 <body>
-  <header class="site-header" id="siteHeader">
-    <div class="site-header__inner"></div>
-  </header>
-
-  <main class="portal-shell">
-    <section id="market-notes" class="page-section">
-
-      <h1 class="page-name">Inbox</h1>
-
-      <!-- BUY / SELL / WATCH filter -->
-      <div class="controls" role="tablist" aria-label="Note categories">
-        <div class="toggle-group">
-          <button type="button" class="toggle active" data-note-filter="all">All</button>
-          <button type="button" class="toggle" data-note-filter="buy">Buy</button>
-          <button type="button" class="toggle" data-note-filter="sell">Sell</button>
-          <button type="button" class="toggle" data-note-filter="watch">Watch</button>
-        </div>
-      </div>
-
-      <!-- Inbox header bar -->
-      <div class="inbox-header">
-        <span class="inbox-header__from">From</span>
-        <span class="inbox-header__subject">Subject</span>
-        <span class="inbox-header__date">Date</span>
-      </div>
-
-      <!-- Rows injected by JS -->
-      <div id="inboxList" class="inbox-list">
-        <p id="marketNotesEmpty" class="status-message">Loading...</p>
-      </div>
-
-    </section>
-  </main>
-
-  <footer class="site-footer portal-shell">
-    <div class="footer-left">
-      <span class="footer-brand">poda</span>
-      <a class="footer-admin" href="admin.html">Admin</a>
-    </div>
-    <nav class="footer-links" aria-label="Social">
-      <a class="footer-icon" href="https://instagram.com/podacapital" target="_blank" rel="noopener" aria-label="Instagram">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="5"/>
-          <circle cx="12" cy="12" r="4"/>
-          <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>
-        </svg>
-      </a>
-      <a class="footer-icon" href="https://x.com/podacap" target="_blank" rel="noopener" aria-label="X (Twitter)">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M13.2 10.8 19.5 4h-1.5l-5.5 5.9L8.4 4H4l6.6 7.7L4 20h1.5l5.8-6.3 4.6 6.3H20l-6.8-9.2z"/>
-        </svg>
-      </a>
-    </nav>
-  </footer>
-
-  <script src="supabase.min.js"></script>
-  <script src="supabase-config.js"></script>
-  <script src="db.js"></script>
-  <script src="marketplace-db.js"></script>
-  <script src="folders.js"></script>
-  <script src="script.js"></script>
-  <script src="subscribe.js"></script>
-  <script src="layout.js"></script>
-</body>
-</html>
+<header class="site-header" id="siteHeader"><div class="site-header__inner"></div></header>
+<main>
+<div class="inbox-stage">
+<h1 class="sr">Inbox — Notes</h1>
+<div class="desk">
+<div class="menu" role="group" aria-label="Filter Notes">
+<button data-filter="new" aria-pressed="true"><span>New</span><kbd>N</kbd></button>
+<button data-filter="bullish" aria-pressed="false"><span>Bullish</span><kbd>B</kbd></button>
+<button data-filter="bearish" aria-pressed="false"><span>Bearish</span><kbd>R</kbd></button>
+<button data-filter="watch" aria-pressed="false"><span>Watch</span><kbd>W</kbd></button>
+<a href="/?view=home">Exit</a></div>
+<section class="paper" aria-live="polite">
+<div class="slug"><b>Notes</b><span id="category">Bullish</span><time id="date">Oct 05, 2026</time></div>
+<a class="feature" href="/note?id=NOTE-26-007">
+<h2>lowlife</h2>
+<div class="story"><p class="sub">The Recent Resurgence of the Low Sneaker Silhouette</p>
+<p class="quote">The sneaker used to dictate the fit. Now, it has to fit into it.</p>
+<span class="read">Read article</span></div>
+<img class="art" src="assets/inbox/lowlife.webp" alt=""></a>
+<div class="empty" hidden><h2></h2><p></p><button>View new notes</button></div>
+</section>
+<button hidden class="mailLink" aria-label="Open newsletter signup" aria-controls="newsletter"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1h20v14H1zM1 1l10 8 10-8"/></svg><span>Newsletter</span></button>
+<section id="newsletter" aria-label="Notes newsletter" class="win">
+<div class="bar handle"><span>poda newsletter</span><button type="button" aria-label="Close newsletter" class="chrome">×</button></div>
+<form>
+<div class="intro">
+  <span class="note-folder" aria-hidden="true">
+    <i class="fc fc--b4"></i><i class="fc fc--b3"></i><i class="fc fc--b2"></i><i class="fc fc--b1"></i>
+    <span class="fc fc--front"><b class="ftab">Inbox</b></span>
+  </span>
+  <span class="note-prompt">Get notes<br>in your inbox</span>
+</div>
+<div class="entry"><input type="email" name="email" autocomplete="email" required placeholder="Email" aria-label="Email address"><button>Sign up</button></div>
+<div class="notice" role="status">Unsubscribe anytime.</div>
+</form></section>
+<div class="print echo">
+  <img alt="Seated executives with overlapping profiles and red lines falling from their mouths." src="assets/inbox/echo-chamber.webp">
+</div>
+<div class="print after cover">
+  <div class="bar handle"><span class="filename">after hours.jpg</span></div>
+  <img alt="Two views of an exhausted worker slumped in an office chair." src="assets/inbox/after-hours.webp">
+</div>
+<div class="print rush">
+  <img alt="Crowd of anonymous commuters in cobalt motion blur." src="assets/inbox/rush-hour.webp">
+</div>
+</div>
+</div>
+<section class="list" aria-label="All articles">
+<h2><span id="listTitle">All notes</span><span id="count"></span></h2>
+<div id="rows"></div>
+</section>
+</main>
+<footer><span>© poda 2026</span><a href="/privacy">Privacy</a></footer>
+<script src="layout.js"></script>
+<script src="desk.js"></script>
+<script src="supabase.min.js"></script><script src="supabase-config.js"></script><script src="db.js"></script>
+<script src="marketplace-db.js"></script><script src="folders.js"></script>
+</body></html>
