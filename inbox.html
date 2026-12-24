@@ -16,7 +16,12 @@
 <div class="inbox-stage">
 <h1 class="sr">Inbox — Market Notes</h1>
 <div class="desk">
-<button hidden class="mailLink" aria-label="Open newsletter signup" aria-controls="newsletter"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1h20v14H1zM1 1l10 8 10-8"/></svg><span>Newsletter</span></button>
+<div class="menu" role="group" aria-label="Filter Market Notes">
+<button data-filter="new" aria-pressed="true"><span>New</span><kbd>N</kbd></button>
+<button data-filter="bullish" aria-pressed="false"><span>Bullish</span><kbd>B</kbd></button>
+<button data-filter="bearish" aria-pressed="false"><span>Bearish</span><kbd>R</kbd></button>
+<button data-filter="watch" aria-pressed="false"><span>Watch</span><kbd>W</kbd></button>
+<a href="/?view=home">Exit</a></div>
 <div class="photo group" aria-hidden="true"><img src="assets/inbox/group.webp" alt=""></div>
 <div class="photo office" aria-hidden="true"><img src="assets/inbox/office.webp" alt=""></div>
 <section class="paper" aria-live="polite">
@@ -29,6 +34,15 @@
 <img class="art" src="assets/inbox/shoe.webp" alt=""></a>
 <div class="empty" hidden><h2></h2><p></p><button>View new notes</button></div>
 </section>
+<button hidden class="mailLink" aria-label="Open newsletter signup" aria-controls="newsletter"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1h20v14H1zM1 1l10 8 10-8"/></svg><span>Newsletter</span></button>
+<section id="newsletter" aria-label="Market Notes newsletter" class="win">
+<div class="bar handle"><span>poda newsletter</span><button type="button" aria-label="Close newsletter" class="chrome">×</button></div>
+<form>
+<div class="intro"><svg width="55" height="47" viewBox="0 0 55 47" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 14L27 1l24 13v29H3Z" stroke="#16155f" stroke-width="2" fill="#9295d9"/><path fill="#fff" stroke="#272156" stroke-width="2" d="M11 27V5h33v24"/><path stroke="#2524a5" stroke-width="2" d="M17 11h20M17 16h20M17 21h13"/><path d="M3 14l24 16 24-16v29H3Z" stroke="#10104c" stroke-width="2" fill="#acb3fa"/><path fill="#e2ebff" stroke="#10104c" stroke-width="2" d="M3 43l19-16h10l19 16Z"/><path stroke="#fff" stroke-width="2" d="M6 40l16-12h9"/></svg>
+<strong>Get Market Notes<br>in your inbox.</strong></div>
+<div class="entry"><input type="email" name="email" autocomplete="email" required placeholder="Email" aria-label="Email address"><button>Sign up</button></div>
+<div class="notice" role="status">Unsubscribe anytime.</div>
+</form></section>
 <section class="cover" aria-label="Article cover">
 <div class="bar handle"><span class="filename">lowlife.jpg</span><button class="chrome" aria-label="Enlarge cover">□</button></div>
 <a href="/note?id=NOTE-26-007"><img src="assets/inbox/lowlife.webp" alt="lowlife"></a>
@@ -52,20 +66,6 @@
 </g>
 </svg>
 </div>
-<div class="menu" role="group" aria-label="Filter Market Notes">
-<button data-filter="new" aria-pressed="true"><span>New</span><kbd>N</kbd></button>
-<button data-filter="bullish" aria-pressed="false"><span>Bullish</span><kbd>B</kbd></button>
-<button data-filter="bearish" aria-pressed="false"><span>Bearish</span><kbd>R</kbd></button>
-<button data-filter="watch" aria-pressed="false"><span>Watch</span><kbd>W</kbd></button>
-<a href="/?view=home">Exit</a></div>
-<section id="newsletter" aria-label="Market Notes newsletter" class="win">
-<div class="bar handle"><span>poda newsletter</span><button type="button" aria-label="Close newsletter" class="chrome">×</button></div>
-<form>
-<div class="intro"><svg width="55" height="47" viewBox="0 0 55 47" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 14L27 1l24 13v29H3Z" stroke="#16155f" stroke-width="2" fill="#9295d9"/><path fill="#fff" stroke="#272156" stroke-width="2" d="M11 27V5h33v24"/><path stroke="#2524a5" stroke-width="2" d="M17 11h20M17 16h20M17 21h13"/><path d="M3 14l24 16 24-16v29H3Z" stroke="#10104c" stroke-width="2" fill="#acb3fa"/><path fill="#e2ebff" stroke="#10104c" stroke-width="2" d="M3 43l19-16h10l19 16Z"/><path stroke="#fff" stroke-width="2" d="M6 40l16-12h9"/></svg>
-<strong>Get Market Notes<br>in your inbox.</strong></div>
-<div class="entry"><input type="email" name="email" autocomplete="email" required placeholder="Email" aria-label="Email address"><button>Sign up</button></div>
-<div class="notice" role="status">Unsubscribe anytime.</div>
-</form></section>
 </div>
 </div>
 <section class="list" aria-label="All articles">

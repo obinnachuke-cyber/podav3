@@ -1,6 +1,7 @@
 (() => {
 'use strict';
 const $ = selector => document.querySelector(selector);
+const phone=window.matchMedia('(max-width:760px)');
 const buttons = [...document.querySelectorAll('[data-filter]')];
 const base = '/';
 const original = {id:'NOTE-26-007', title:'lowlife', subtitle:'The Recent Resurgence of the Low Sneaker Silhouette', category:'buy', publishedAt:'2026-10-05T12:00:00Z', coverImage:'assets/inbox/lowlife.webp', status:'published'};
@@ -28,6 +29,17 @@ function fit(){
   const heading=$('.feature h2'), sub=$('.sub');
   if(!heading.offsetWidth)return;
   heading.style.transform='none';heading.style.whiteSpace=heading.textContent.length<=8?'nowrap':'normal';heading.style.fontSize='';sub.style.fontSize='';
+  if(phone.matches){
+    if(heading.textContent.length>8){
+      heading.style.fontSize=heading.textContent.length>22?'10cqw':'14cqw';
+    }else{
+      const range=document.createRange();
+      range.selectNodeContents(heading);
+      const ink=range.getBoundingClientRect().width;
+      if(ink)heading.style.transform='scaleX('+Math.min(1.7,heading.clientWidth*.96/ink)+')';
+    }
+    return;
+  }
   const paper=$('.paper').clientHeight;
   for(let i=0;i<35 && (heading.scrollWidth>heading.clientWidth+1 || heading.scrollHeight>paper*.245);i++){
     heading.style.fontSize=Math.max(17,parseFloat(getComputedStyle(heading).fontSize)*.92)+'px';
@@ -107,7 +119,7 @@ document.addEventListener('keydown',e=>{
 for(const bar of document.querySelectorAll('.handle')){
   const box=bar.parentElement;
   bar.onpointerdown=e=>{
-    if(e.target.closest('button')||e.button!==0)return;
+    if(phone.matches||e.pointerType==='touch'||e.target.closest('button')||e.button!==0)return;
     bar.setPointerCapture(e.pointerId);
     const area=$('.desk').getBoundingClientRect(),rect=box.getBoundingClientRect();
     const dx=e.clientX-rect.left,dy=e.clientY-rect.top;
