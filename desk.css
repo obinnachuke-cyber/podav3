@@ -1,5 +1,10 @@
 :root{--blue:var(--accent);--grey:var(--bg-box-hover);--mono:var(--font)}
-.inbox-stage{display:flow-root;background:var(--bg);color:var(--text)}
+.inbox-stage{
+  display:flow-root;
+  background:#181e41;
+  background:color-mix(in srgb,var(--text) 83%,var(--accent));
+  color:var(--bg);
+}
 main,dialog{font:16px var(--font-sans)}
 :where(main,footer,dialog) :is(a,button,input){min-height:0;color:inherit;font:inherit;border:0;background:none;text-decoration:none;border-radius:0;padding:0}
 :where(main,footer,dialog) :is(a,button){cursor:pointer}
