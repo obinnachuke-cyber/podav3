@@ -3,27 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050436">
+<meta name="theme-color" content="#244CFF">
 <title>Inbox — Market Notes by poda</title>
 <meta name="description" content="Fashion writing from poda. Read the latest Market Notes or browse Bullish, Bearish and Watch.">
 <link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="desk.css">
 </head>
 <body>
-<header>
-<a class="logo" href="/?view=home"><img src="logo-white.png" alt="poda"></a>
-<nav aria-label="Primary">
-<a href="/?view=shop">Shop</a>
-<a href="inbox.html" aria-current="page">Inbox</a>
-<a href="/index">Index</a>
-<a href="/archive">Archive</a>
-<a class="sell" href="/sell">Sell with poda</a>
-</nav>
-<button class="mailLink" aria-label="Open newsletter signup" aria-controls="newsletter"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1h20v14H1zM1 1l10 8 10-8"/></svg><span>Newsletter</span></button>
-</header>
+<header class="site-header" id="siteHeader"><div class="site-header__inner"></div></header>
 <main>
+<div class="inbox-stage">
 <h1 class="sr">Inbox — Market Notes</h1>
 <div class="desk">
+<button hidden class="mailLink" aria-label="Open newsletter signup" aria-controls="newsletter"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1h20v14H1zM1 1l10 8 10-8"/></svg><span>Newsletter</span></button>
 <div class="photo group" aria-hidden="true"><img src="assets/inbox/group.webp" alt=""></div>
 <div class="photo office" aria-hidden="true"><img src="assets/inbox/office.webp" alt=""></div>
 <section class="paper" aria-live="polite">
@@ -53,9 +46,9 @@
 </defs>
 <g mask="url(#silhouette)">
 <image href="assets/inbox/press.webp" x="-9" width="1536" height="1024"/>
-<rect width="100%" height="100%" fill="#0b0c9d" opacity=".49"/>
+<rect width="100%" height="100%" fill="#1637c9" opacity=".49"/>
 <rect width="100%" height="100%" fill="url(#lines)"/>
-<g id="overprint" font-family="Courier New, monospace" font-weight="bold" font-size="28" fill="#f4f7ff"></g>
+<g id="overprint" font-family="Space Mono, Courier New, monospace" font-weight="bold" font-size="28" fill="#f4f7ff"></g>
 </g>
 </svg>
 </div>
@@ -70,9 +63,10 @@
 <form>
 <div class="intro"><svg width="55" height="47" viewBox="0 0 55 47" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 14L27 1l24 13v29H3Z" stroke="#16155f" stroke-width="2" fill="#9295d9"/><path fill="#fff" stroke="#272156" stroke-width="2" d="M11 27V5h33v24"/><path stroke="#2524a5" stroke-width="2" d="M17 11h20M17 16h20M17 21h13"/><path d="M3 14l24 16 24-16v29H3Z" stroke="#10104c" stroke-width="2" fill="#acb3fa"/><path fill="#e2ebff" stroke="#10104c" stroke-width="2" d="M3 43l19-16h10l19 16Z"/><path stroke="#fff" stroke-width="2" d="M6 40l16-12h9"/></svg>
 <strong>Get Market Notes<br>in your inbox.</strong></div>
-<div class="entry"><input type="email" name="email" autocomplete="email" required placeholder="your@email.com" aria-label="Email address"><button>Sign up</button></div>
+<div class="entry"><input type="email" name="email" autocomplete="email" required placeholder="Email" aria-label="Email address"><button>Sign up</button></div>
 <div class="notice" role="status">Unsubscribe anytime.</div>
 </form></section>
+</div>
 </div>
 <section class="list" aria-label="All articles">
 <h2><span id="listTitle">All market notes</span><span id="count"></span></h2>
@@ -81,6 +75,7 @@
 </main>
 <footer><span>© poda 2026</span><a href="https://www.cosmos.so/cosmos/corporate-aesthetic" target="_blank" rel="noopener">Photos via Cosmos</a><a href="/privacy">Privacy</a></footer>
 <dialog><button aria-label="Close cover" class="chrome">×</button><img alt=""><a>Read article</a></dialog>
+<script src="layout.js"></script>
 <script src="desk.js"></script>
 <script src="supabase.min.js"></script><script src="supabase-config.js"></script><script src="db.js"></script>
 <script src="marketplace-db.js"></script><script src="folders.js"></script>

@@ -27,10 +27,16 @@ function printSuit(str){
 function fit(){
   const heading=$('.feature h2'), sub=$('.sub');
   if(!heading.offsetWidth)return;
-  heading.style.whiteSpace=heading.textContent.length<=8?'nowrap':'normal';heading.style.fontSize='';sub.style.fontSize='';
+  heading.style.transform='none';heading.style.whiteSpace=heading.textContent.length<=8?'nowrap':'normal';heading.style.fontSize='';sub.style.fontSize='';
   const paper=$('.paper').clientHeight;
   for(let i=0;i<35 && (heading.scrollWidth>heading.clientWidth+1 || heading.scrollHeight>paper*.245);i++){
     heading.style.fontSize=Math.max(17,parseFloat(getComputedStyle(heading).fontSize)*.92)+'px';
+  }
+  if(heading.textContent.length<=8){
+    const range=document.createRange();
+    range.selectNodeContents(heading);
+    const ink=range.getBoundingClientRect().width;
+    if(ink>0)heading.style.transform='scaleX('+Math.min(1.56,heading.clientWidth*.97/ink)+')';
   }
   for(let i=0;i<18 && sub.scrollHeight>paper*.32;i++)sub.style.fontSize=Math.max(15,parseFloat(getComputedStyle(sub).fontSize)*.91)+'px';
 }
@@ -84,8 +90,8 @@ function choose(value){filter=value;show()}
 buttons.forEach(b=>b.onclick=()=>choose(b.dataset.filter));
 $('.empty button').onclick=()=>choose('new');
 const win=$('.win'), dialog=$('dialog');
-$('.mailLink').onclick=()=>{win.hidden=false;win.style.translate='';$('input').focus()};
-$('.win .chrome').onclick=()=>{win.hidden=true;$('.mailLink').focus({preventScroll:true})};
+$('.mailLink').onclick=()=>{win.hidden=false;$('.mailLink').hidden=true;win.style.translate='';$('input').focus()};
+$('.win .chrome').onclick=()=>{win.hidden=true;$('.mailLink').hidden=false;$('.mailLink').focus({preventScroll:true})};
 $('.cover .chrome').onclick=()=>{
   $('dialog img').src=$('.cover img').src;$('dialog img').alt=$('.cover img').alt;
   $('dialog a').href=$('.cover a').href;dialog.showModal();
@@ -145,5 +151,6 @@ async function load(){
     if(updates.length)show();
   }catch{}
 }
+document.fonts?.ready.then(fit);
 show();document.addEventListener('DOMContentLoaded',load);
 })();
