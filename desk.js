@@ -89,32 +89,11 @@ function show(){
 function choose(value){filter=value;show()}
 buttons.forEach(b=>b.onclick=()=>choose(b.dataset.filter));
 $('.empty button').onclick=()=>choose('new');
-const win=$('.win'), dialog=$('dialog');
+const win=$('.win');
 $('.mailLink').onclick=()=>{win.hidden=false;$('.mailLink').hidden=true;win.style.translate='';$('input').focus()};
 $('.win .chrome').onclick=()=>{win.hidden=true;$('.mailLink').hidden=false;$('.mailLink').focus({preventScroll:true})};
-const prints=Array.from(document.querySelectorAll('.open-print'));
-let selected=0;
-function displayPrint(index){
-  selected=(index+prints.length)%prints.length;
-  const button=prints[selected], source=button.querySelector('img');
-  $('dialog img').src=source.src;
-  $('dialog img').alt=source.alt;
-  $('#print-title').textContent=button.dataset.title+'.jpg';
-  $('#position').textContent=(selected+1)+' / '+prints.length;
-  if(!dialog.open)dialog.showModal();
-}
-prints.forEach((button,i)=>button.onclick=()=>displayPrint(i));
-$('.cover .chrome').onclick=()=>displayPrint(prints.indexOf($('.cover .open-print')));
-$('#previous').onclick=()=>displayPrint(selected-1);
-$('#next').onclick=()=>displayPrint(selected+1);
-dialog.onkeydown=e=>{
-  if(e.key==='ArrowLeft')displayPrint(selected-1);
-  if(e.key==='ArrowRight')displayPrint(selected+1);
-};
-dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
-$('dialog .chrome').onclick=()=>dialog.close();
 document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||dialog.open)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Escape'&&!win.hidden){$('.win .chrome').click();return}
   if(e.target.matches('input,textarea,[contenteditable]'))return;
   const btn=buttons.find(b=>b.querySelector('kbd').textContent===e.key.toUpperCase());
