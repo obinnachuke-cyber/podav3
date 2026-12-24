@@ -6,25 +6,13 @@ const buttons = [...document.querySelectorAll('[data-filter]')];
 const base = '/';
 const original = {id:'NOTE-26-007', title:'lowlife', subtitle:'The Recent Resurgence of the Low Sneaker Silhouette', category:'buy', publishedAt:'2026-10-05T12:00:00Z', coverImage:'assets/inbox/lowlife.webp', status:'published'};
 const excerpt = 'The sneaker used to dictate the fit. Now, it has to fit into it.';
-const words = 'Trousers became wider, hems became longer, and the shoe was increasingly covered by the outfit rather than displayed beneath it. As clothing gained volume, the sneaker became lower and quieter. The sneaker used to dictate the fit. Now, it has to fit into it. ';
 const category = n => ({buy:'Bullish',bullish:'Bullish',sell:'Bearish',bearish:'Bearish',watch:'Watch'}[String(n.category).toLowerCase()] || 'Note');
 const date = n => n.publishedAt || n.createdAt;
 const timestamp = n => Date.parse(date(n)) || 0;
 const format = n => timestamp(n) ? new Date(date(n)).toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric',timeZone:'America/New_York'}) : '';
 const href = n => base + 'note?id=' + encodeURIComponent(n.id);
-const picture = n => n.coverImage || (n.id===original.id?'assets/inbox/lowlife.webp':'assets/inbox/group.webp');
+const picture = n => n.coverImage || (n.id===original.id?'assets/inbox/lowlife.webp':'');
 let notes=[original], updates=[], filter='new', isOffline=false;
-function printSuit(str){
-  const layer=$('#overprint');
-  layer.replaceChildren();
-  const block=(str+' ').repeat(Math.ceil(915/(str.length+1)));
-  for(let i=0;i<19;i++){
-    const line=document.createElementNS('http://www.w3.org/2000/svg','text');
-    line.setAttribute('x',-25);line.setAttribute('y',90+i*49);
-    line.textContent=block.slice(i*47,i*47+47);
-    layer.append(line);
-  }
-}
 function fit(){
   const heading=$('.feature h2'), sub=$('.sub');
   if(!heading.offsetWidth)return;
@@ -55,9 +43,9 @@ function fit(){
 function show(){
   for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.filter===filter));
   const current=notes.filter(n=>filter==='new'||category(n).toLowerCase()===filter);
-  const lead=current[0], cover=current[1]||lead;
+  const lead=current[0];
   const caption=filter.charAt(0).toUpperCase()+filter.slice(1);
-  $('.feature').hidden=!lead;$('.empty').hidden=!!lead;$('.cover').hidden=!cover;
+  $('.feature').hidden=!lead;$('.empty').hidden=!!lead;
   $('#category').textContent=lead?category(lead):caption;
   $('#date').textContent=lead?format(lead):'';
   if(lead){
@@ -66,21 +54,16 @@ function show(){
     $('.feature h2').textContent=lead.title;
     $('.sub').textContent=lead.subtitle||'';
     $('.quote').textContent=first?excerpt:'';
-    $('.art').src=first?'assets/inbox/shoe.webp':picture(lead);
-    $('.cover a').href=href(cover);
-    $('.cover img').src=picture(cover);
-    $('.cover img').alt='Read '+cover.title;
-    $('.filename').textContent=cover.title+'.jpg';
-    $('.cover').setAttribute('aria-label',current[1]?'Previous article':'Article cover');
-    printSuit(first?words:[lead.title,lead.subtitle,typeof lead.body==='string'?lead.body:''].filter(Boolean).join(' ').slice(0,1200));
+    const source=picture(lead);
+    $('.art').hidden=!source;
+    if(source) $('.art').src=source;
     fit();
   } else {
     $('.empty h2').textContent=filter==='new'?'Inbox':caption;
     $('.empty p').textContent=filter==='new'?'No notes published yet.':'No '+caption+' notes yet.';
     $('.empty button').hidden=filter==='new';
-    printSuit('poda   /   Market Notes    '+caption+'   ');
   }
-  $('#listTitle').textContent=filter==='new'?'All market notes':caption+' notes';
+  $('#listTitle').textContent=filter==='new'?'All notes':caption+' notes';
   const rows=$('#rows');rows.replaceChildren();
   const items=current.map(n=>({title:n.title,subtitle:n.subtitle,meta:category(n),url:href(n),n}));
   if(filter==='new')items.push(...updates);
@@ -92,6 +75,11 @@ function show(){
   }
   for(const item of items){
     const a=document.createElement('a');a.className='row';a.href=item.url;
+    if(item.n!==lead && picture(item.n)){
+      const thumb=document.createElement('img');
+      thumb.src=picture(item.n);thumb.loading='lazy';thumb.alt='';
+      a.append(thumb);
+    }
     for(const [tag,cls,txt] of [['strong','',item.title],['span','desc',item.subtitle],['span','meta',item.meta+' · '+format(item.n)]]){
       const el=document.createElement(tag);el.className=cls;el.textContent=txt||'';a.append(el);
     }
@@ -104,10 +92,26 @@ $('.empty button').onclick=()=>choose('new');
 const win=$('.win'), dialog=$('dialog');
 $('.mailLink').onclick=()=>{win.hidden=false;$('.mailLink').hidden=true;win.style.translate='';$('input').focus()};
 $('.win .chrome').onclick=()=>{win.hidden=true;$('.mailLink').hidden=false;$('.mailLink').focus({preventScroll:true})};
-$('.cover .chrome').onclick=()=>{
-  $('dialog img').src=$('.cover img').src;$('dialog img').alt=$('.cover img').alt;
-  $('dialog a').href=$('.cover a').href;dialog.showModal();
+const prints=Array.from(document.querySelectorAll('.open-print'));
+let selected=0;
+function displayPrint(index){
+  selected=(index+prints.length)%prints.length;
+  const button=prints[selected], source=button.querySelector('img');
+  $('dialog img').src=source.src;
+  $('dialog img').alt=source.alt;
+  $('#print-title').textContent=button.dataset.title+'.jpg';
+  $('#position').textContent=(selected+1)+' / '+prints.length;
+  if(!dialog.open)dialog.showModal();
+}
+prints.forEach((button,i)=>button.onclick=()=>displayPrint(i));
+$('.cover .chrome').onclick=()=>displayPrint(prints.indexOf($('.cover .open-print')));
+$('#previous').onclick=()=>displayPrint(selected-1);
+$('#next').onclick=()=>displayPrint(selected+1);
+dialog.onkeydown=e=>{
+  if(e.key==='ArrowLeft')displayPrint(selected-1);
+  if(e.key==='ArrowRight')displayPrint(selected+1);
 };
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
 $('dialog .chrome').onclick=()=>dialog.close();
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||dialog.open)return;
@@ -140,7 +144,7 @@ $('form').onsubmit=async e=>{
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())){notice.textContent='Enter a valid email address.';return}
   btn.disabled=true;notice.textContent='Signing up…';
   try{
-    const result=await window.PodaDB.subscribe({email:email.value.trim().toLowerCase(),source:'inbox',consent:true,consentNote:'Get Market Notes in your inbox.'});
+    const result=await window.PodaDB.subscribe({email:email.value.trim().toLowerCase(),source:'inbox',consent:true,consentNote:'Get notes in your inbox.'});
     if(!result?.ok&&!result?.duplicate)throw Error();
     notice.textContent=result.duplicate?'You’re already on the list.':'You’re on the list. Thank you.';
     email.value='';
