@@ -20,14 +20,19 @@ footer,.list h2,.row .meta,.mailLink{font:bold 12px var(--mono);text-transform:u
 .mailLink{color:white;display:flex;align-items:center;gap:10px;right:0;top:2%;background:var(--blue);padding:12px;z-index:5}
 .mailLink:hover,footer a:hover{text-decoration:underline;text-underline-offset:5px}
 .desk{width:min(93%,1160px);aspect-ratio:1.57;margin:clamp(22px,3vw,45px) auto 2.6rem;position:relative;isolation:isolate;container-type:inline-size}
-/* Laptop screens: size the collage by the window height as well as the width,
-   so the whole thing fits under the header with no scrolling. It shrinks
-   evenly, because everything inside is sized from the collage's own width. */
+/* Laptop screens: the collage is sized by the window height as well as the
+   width, but only halfway. The width is the average of the full size and the
+   size that would fit the window exactly. Everything inside shrinks evenly,
+   because it is all sized from the collage's own width. */
 @media(min-width:761px){
   .desk{
-    width:min(93%,1160px,max(calc((100vh - var(--header-h) - 3.6rem) * 1.57),720px));
-    width:min(93%,1160px,max(calc((100dvh - var(--header-h) - 3.6rem) * 1.57),720px));
+    --full:min(93%,1160px);
+    --fit:min(93%,1160px,max(calc((100vh - var(--header-h) - 3.6rem) * 1.57),720px));
+    width:calc((var(--full) + var(--fit)) / 2);
     margin:clamp(12px,2vh,28px) auto 1.2rem;
+  }
+  @supports (height:100dvh){
+    .desk{--fit:min(93%,1160px,max(calc((100dvh - var(--header-h) - 3.6rem) * 1.57),720px))}
   }
 }
 .desk>*{position:absolute}
