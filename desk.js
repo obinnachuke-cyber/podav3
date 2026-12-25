@@ -13,6 +13,9 @@ const format = n => timestamp(n) ? new Date(date(n)).toLocaleDateString('en-US',
 const href = n => base + 'note?id=' + encodeURIComponent(n.id);
 const picture = n => n.coverImage || (n.id===original.id?'assets/inbox/lowlife.webp':'');
 let notes=[original], updates=[], filter='new', isOffline=false;
+// The big title is drawn at 0.7x the size it would otherwise fill.
+const TITLE_SCALE=.7;
+function shrinkTitle(heading){heading.style.fontSize=parseFloat(getComputedStyle(heading).fontSize)*TITLE_SCALE+'px'}
 function fit(){
   const heading=$('.feature h2'), sub=$('.sub');
   if(!heading.offsetWidth)return;
@@ -20,11 +23,13 @@ function fit(){
   if(phone.matches){
     if(heading.textContent.length>8){
       heading.style.fontSize=heading.textContent.length>22?'10cqw':'14cqw';
+      shrinkTitle(heading);
     }else{
+      shrinkTitle(heading);
       const range=document.createRange();
       range.selectNodeContents(heading);
       const ink=range.getBoundingClientRect().width;
-      if(ink)heading.style.transform='scaleX('+Math.min(1.7,heading.clientWidth*.96/ink)+')';
+      if(ink)heading.style.transform='scaleX('+Math.min(1.7,heading.clientWidth*.96*TITLE_SCALE/ink)+')';
     }
     return;
   }
@@ -32,11 +37,12 @@ function fit(){
   for(let i=0;i<35 && (heading.scrollWidth>heading.clientWidth+1 || heading.scrollHeight>paper*.245);i++){
     heading.style.fontSize=Math.max(17,parseFloat(getComputedStyle(heading).fontSize)*.92)+'px';
   }
+  shrinkTitle(heading);
   if(heading.textContent.length<=8){
     const range=document.createRange();
     range.selectNodeContents(heading);
     const ink=range.getBoundingClientRect().width;
-    if(ink>0)heading.style.transform='scaleX('+Math.min(1.56,heading.clientWidth*.97/ink)+')';
+    if(ink>0)heading.style.transform='scaleX('+Math.min(1.56,heading.clientWidth*.97*TITLE_SCALE/ink)+')';
   }
   for(let i=0;i<18 && sub.scrollHeight>paper*.32;i++)sub.style.fontSize=Math.max(15,parseFloat(getComputedStyle(sub).fontSize)*.91)+'px';
 }

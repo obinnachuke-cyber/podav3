@@ -1342,7 +1342,7 @@
           <div class="apply-card shop-empty__card">
             <span class="apply-tab shop-empty__tab" aria-hidden="true">poda</span>
             <div class="apply-card__body shop-empty__body">
-              <h1 class="shop-empty__line">we’re between drops.</h1>
+              <h1 class="shop-empty__line">between drops.</h1>
               <p class="shop-empty__sub">come back soon for new items.</p>
               <div class="shop-empty__signup" data-shop-signup></div>
             </div>
