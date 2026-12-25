@@ -55,6 +55,24 @@
    Panels sit a step lighter than the page; text is warm white.
    ============================================================ */
 html:has(body:not(.admin-body)) { background: #181e41; color-scheme: dark; }
+
+/* —— Page loader: every public page opens on the navy screen with the poda
+   logo, so the footer and half-built content never flash. layout.js adds
+   .poda-ready once the page has its content. If a script fails, the screen
+   lifts by itself after 6 seconds. The Shop page has its own, so it is skipped. —— */
+html:not(.poda-ready):has(body:not(.admin-body)):not(:has(#podaLoading))::before,
+html:not(.poda-ready):has(body:not(.admin-body)):not(:has(#podaLoading))::after {
+  content: ""; position: fixed; inset: 0; z-index: 9998;
+  animation: podaLoaderGiveUp 0s 6s forwards;
+}
+html:not(.poda-ready):has(body:not(.admin-body)):not(:has(#podaLoading))::before { background: #181e41; }
+html:not(.poda-ready):has(body:not(.admin-body)):not(:has(#podaLoading))::after {
+  background: url("logo-white.png") center / 120px auto no-repeat;
+  animation: podaLoaderPulse 1.4s ease-in-out infinite, podaLoaderGiveUp 0s 6s forwards;
+}
+@keyframes podaLoaderPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes podaLoaderGiveUp { to { visibility: hidden; pointer-events: none; } }
+
 body:not(.admin-body) {
   color-scheme: dark;
   --bg: #181e41;

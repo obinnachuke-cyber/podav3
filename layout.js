@@ -203,12 +203,43 @@
     } catch (e) { /* no closet link is better than a broken header */ }
   }
 
+  // The loading screen (style.css) stays up until the page has its content:
+  // the fonts are in (or 0.8 seconds have passed) and no "Loading…" / "Opening…"
+  // placeholder is left. It always lifts after 4 seconds, so a slow request
+  // never traps anyone. It does not wait for every image.
+  function releaseLoader() {
+    const root = document.documentElement;
+    if (root.classList.contains("poda-ready")) return;
+    const started = Date.now();
+    let fontsIn = !document.fonts;
+    if (document.fonts) {
+      const done = () => { fontsIn = true; };
+      document.fonts.ready.then(done);
+      setTimeout(done, 800);
+    }
+    const waiting = () => [...document.querySelectorAll("main .status-message, main [aria-live]")]
+      .some(el => /^\s*(loading|opening)\b/i.test(el.textContent || ""));
+    const check = () => {
+      if ((fontsIn && !waiting()) || Date.now() - started > 4000) {
+        requestAnimationFrame(() => { root.classList.add("poda-ready"); if (window.performance && performance.mark) performance.mark("poda-ready"); });
+      } else {
+        setTimeout(check, 80);
+      }
+    };
+    check();
+  }
+  // Coming back with the Back button restores the page as it was: no loader.
+  window.addEventListener("pageshow", e => {
+    if (e.persisted) document.documentElement.classList.add("poda-ready");
+  });
+
   function init() {
     const active = activeFileFor(currentFile());
     renderHeader(active);
     renderFooter();
     bindMobileNav();
     addClosetLink();
+    releaseLoader();
   }
 
   // index.html chooses between the Shop and the folder homepage first, so
