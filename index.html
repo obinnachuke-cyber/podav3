@@ -28,6 +28,9 @@
   <!-- layout.js waits for this so the header and footer are drawn for the
        view that is chosen below. folders.js resolves it. -->
   <script>window.PODA_LANDING_READY = new Promise(function (resolve) { window.__landingResolve = resolve; });</script>
+  <!-- This page has its own loading screen above, so the shared one from
+       style.css is switched off here. Otherwise it would show a second time. -->
+  <script>document.documentElement.classList.add("poda-ready");</script>
   <noscript><style>#landingHome { display: block !important; } .poda-loading { display: none !important; }</style></noscript>
 </head>
 <body>
