@@ -194,7 +194,7 @@ body:has(dialog[open]){overflow:hidden}
   .desk .after {width:46%;margin:51cqw 0 0 5cqw}
   .desk .rush {width:61%;height:61cqw;justify-self:start;margin-top:0}
   .art {object-fit:contain}
-  .cover .bar {padding:1px 2px 1px 4px;min-height:0;font-size:clamp(6px,1.7cqw,7.2px);letter-spacing:.02em}
+  .cover .bar, .tab {padding:1px 2px 1px 4px;min-height:0;font-size:clamp(6px,1.7cqw,7.2px);letter-spacing:.02em}
   .row {flex-wrap:wrap;gap:8px;overflow-wrap:anywhere}
   .row .desc {order:3;width:100%;line-height:1.4}
   .row .meta {font-size:11px;letter-spacing:.06em}
