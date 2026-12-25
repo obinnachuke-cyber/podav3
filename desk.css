@@ -101,7 +101,7 @@ footer,.list h2,.row .meta,.mailLink{font:bold 12px var(--mono);text-transform:u
 /* Title strips on the prints are 0.6x: smaller type and a thinner blue bar. */
 .cover .bar{font-size:clamp(6px,.66cqw,7.2px);letter-spacing:.05em;gap:2px;min-height:0;padding:2px 5px}
 .menu{top:48%;left:45%;width:24%;z-index:3;background:var(--bg-box);padding:5px}
-.menu button,.menu a{display:flex;justify-content:space-between;width:100%;align-items:center;font:700 max(15px,1.47cqw) var(--mono);letter-spacing:.02em;padding:.62cqw 1.55cqw;min-height:38px}
+.menu button,.menu a{display:flex;justify-content:space-between;width:100%;align-items:center;font:400 clamp(13px,1.34cqw,16px) var(--mono);text-transform:uppercase;letter-spacing:.12em;padding:.62cqw 1.55cqw;min-height:38px}
 .menu a{border-top:1px solid #929292;box-shadow:inset 0 1px white;margin-top:5px;padding-top:1cqw}
 kbd{font:normal .74em var(--mono)}
 .menu button[aria-pressed=true],.menu button:hover,.menu a:hover{color:white;background:var(--accent)}
@@ -156,8 +156,9 @@ body:has(dialog[open]){overflow:hidden}
     width:auto;
     min-height:44px;
     justify-content:center;
-    font:700 clamp(11px,3.6cqw,15px) var(--font);
-    letter-spacing:0;
+    font:400 clamp(11px,3.2cqw,14px) var(--font);
+    text-transform:uppercase;
+    letter-spacing:.08em;
     margin:0;
     padding:4px 1cqw;
   }
