@@ -74,8 +74,8 @@
   }
 
   function renderHeader(active) {
-    // Public pages are navy, so they get the white logo. Admin and seller stay light.
-    const logo = document.body.classList.contains("admin-body") ? "logo-blue.png" : "logo-white.png";
+    // The header bar is white on every page, so it always gets the blue logo.
+    const logo = "logo-blue.png";
     const header = document.querySelector(".site-header");
     const inner = header && header.querySelector(".site-header__inner");
     if (!header || !inner) return;

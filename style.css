@@ -157,6 +157,12 @@ input {
    Full-bleed bar; inner row aligned to the portal-shell width.
    ============================================================ */
 .site-header {
+  /* White bar on the navy page: the light palette again inside the header. */
+  --bg: #FFFFFF; --bg-box: #F2F1ED; --bg-box-hover: #E8E6E0;
+  --text: #15151A; --text-dim: #4A4A47; --text-faint: #8A8882;
+  --border: rgba(21, 21, 26, 0.14); --border-light: rgba(21, 21, 26, 0.26);
+  --accent-ink: #244CFF; --purple-deep: #EAEEFC; --purple: #B9C3EA;
+  color-scheme: light;
   position: sticky;
   top: 0;
   z-index: 40;
