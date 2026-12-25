@@ -15,9 +15,10 @@
     { href: "index.html?view=shop", label: "Shop" },
     { href: "inbox.html",        label: "Inbox" },
     { href: "/index",           label: "Index" },
-    { href: "archive.html",      label: "Archive" },
-    { href: "sell.html",         label: "Sell with poda" }
+    { href: "archive.html",      label: "Archive" }
   ];
+  // Sell with poda lives in the blue footer only, not in the header.
+  const SELL = { href: "sell.html", label: "Sell with poda" };
   // The 3D folder homepage. index.html shows the Shop while a release is live,
   // so the folders need their own way in: ?view=home always shows them. On
   // desktop the link sits with Seller login and Admin; on phones it is in the
@@ -81,7 +82,7 @@
     // logo, and on the right the links that do not belong to a folder. It IS
     // the homepage, so there is no separate "Home" link.
     if (header.dataset.variant === "minimal") {
-      const homeLinks = [PRIMARY[PRIMARY.length - 1]].concat(SECONDARY);
+      const homeLinks = SECONDARY;
       inner.innerHTML = `
         <a class="site-logo" href="index.html"><img src="logo-blue.png" alt="poda" /></a>
         <nav class="site-header__utility site-header__utility--home" aria-label="More from poda">
@@ -143,10 +144,11 @@
     const footer = document.querySelector(".site-footer");
     if (!footer) return;
 
-    // Folder-desktop homepage: just the social links, nothing else.
+    // Folder-desktop homepage: Sell with poda and the social links, nothing else.
     if (footer.dataset.variant === "minimal") {
       footer.innerHTML = `
-        <nav class="footer-links footer-links--standalone" aria-label="Social">
+        <nav class="footer-links footer-links--standalone" aria-label="Footer">
+          <a href="${SELL.href}">${SELL.label}</a>
           ${SOCIAL.map(s => `<a href="${s.href}" target="_blank" rel="noopener">${s.label} ↗</a>`).join("")}
         </nav>
       `;
@@ -161,7 +163,7 @@
           <span class="footer-tag">New York + Washington, DC + Los Angeles</span>
         </div>
         <nav class="footer-nav" aria-label="Footer">
-          ${PRIMARY.concat(SECONDARY, FOOTER_EXTRA).map(i => `<a href="${i.href}"${i.seller ? " data-seller-link" : ""}>${i.label}</a>`).join("")}
+          ${PRIMARY.concat(SELL, SECONDARY, FOOTER_EXTRA).map(i => `<a href="${i.href}"${i.seller ? " data-seller-link" : ""}>${i.label}</a>`).join("")}
         </nav>
         <nav class="footer-links" aria-label="Social">
           ${SOCIAL.map(s => `<a href="${s.href}" target="_blank" rel="noopener">${s.label} ↗</a>`).join("")}
