@@ -348,7 +348,23 @@ input {
     padding: 18px 4px;
     font-size: 13px;
   }
+
+  /* Public pages: the menu opens as a navy side bar from the right instead of
+     a full white screen. Admin and seller keep the full-screen version. */
+  .site-header:not(.site-header--admin).is-open .site-nav {
+    inset: var(--header-h) 0 0 auto;
+    width: min(82vw, 320px);
+    background: #181e41;
+    --text: #F5F4EF; --text-dim: #C3C7E0; --border: rgba(255, 255, 255, 0.16);
+    --purple-deep: #262F6A; --accent-ink: #8DA2FF;
+    box-shadow: -1px 0 0 rgba(255, 255, 255, 0.14), -18px 0 40px rgba(0, 0, 0, 0.35);
+    animation: navSlideIn 0.22s ease-out;
+  }
+  .site-header:not(.site-header--admin).is-open .site-nav a { color: var(--text); }
+  .site-header:not(.site-header--admin).is-open .site-nav a.is-active { background: var(--purple-deep); }
 }
+@keyframes navSlideIn { from { transform: translateX(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .site-header.is-open .site-nav { animation: none !important; } }
 
 @media (prefers-reduced-motion: reduce) {
   .site-nav a, .site-header__utility a, .site-header__menu,
