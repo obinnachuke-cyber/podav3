@@ -94,11 +94,12 @@ footer,.list h2,.row .meta,.mailLink{font:bold 12px var(--mono);text-transform:u
 .cover{bottom:0;left:22%;width:21%;background:var(--bg-box);z-index:2}
 .cover img{height:auto;aspect-ratio:4/5}
 /* Title strips on the loose prints, same bar as the After Hours window. */
-.tab{position:absolute;top:0;z-index:1;min-height:0;padding:3px 9px;font-size:clamp(10px,1.1cqw,12px);letter-spacing:.05em}
+.tab{position:absolute;top:0;z-index:1;min-height:0;padding:2px 5px;font-size:clamp(6px,.66cqw,7.2px);letter-spacing:.05em}
 .tab--right{right:0;max-width:100%}
 .tab--full{left:0;right:0}
 .filename{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cover .bar{font-size:clamp(10px,1.1cqw,12px);letter-spacing:.05em;gap:2px}
+/* Title strips on the prints are 0.6x: smaller type and a thinner blue bar. */
+.cover .bar{font-size:clamp(6px,.66cqw,7.2px);letter-spacing:.05em;gap:2px;min-height:0;padding:2px 5px}
 .menu{top:48%;left:45%;width:24%;z-index:3;background:var(--bg-box);padding:5px}
 .menu button,.menu a{display:flex;justify-content:space-between;width:100%;align-items:center;font:700 max(15px,1.47cqw) var(--mono);letter-spacing:.02em;padding:.62cqw 1.55cqw;min-height:38px}
 .menu a{border-top:1px solid #929292;box-shadow:inset 0 1px white;margin-top:5px;padding-top:1cqw}
@@ -192,7 +193,7 @@ body:has(dialog[open]){overflow:hidden}
   .desk .after {width:46%;margin:51cqw 0 0 5cqw}
   .desk .rush {width:61%;height:61cqw;justify-self:start;margin-top:0}
   .art {object-fit:contain}
-  .cover .bar {padding:2px 3px 2px 6px;font-size:clamp(10px,2.85cqw,12px);letter-spacing:.02em}
+  .cover .bar {padding:1px 2px 1px 4px;min-height:0;font-size:clamp(6px,1.7cqw,7.2px);letter-spacing:.02em}
   .row {flex-wrap:wrap;gap:8px;overflow-wrap:anywhere}
   .row .desc {order:3;width:100%;line-height:1.4}
   .row .meta {font-size:11px;letter-spacing:.06em}
