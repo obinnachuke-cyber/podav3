@@ -74,6 +74,8 @@
   }
 
   function renderHeader(active) {
+    // Public pages are navy, so they get the white logo. Admin and seller stay light.
+    const logo = document.body.classList.contains("admin-body") ? "logo-blue.png" : "logo-white.png";
     const header = document.querySelector(".site-header");
     const inner = header && header.querySelector(".site-header__inner");
     if (!header || !inner) return;
@@ -84,7 +86,7 @@
     if (header.dataset.variant === "minimal") {
       const homeLinks = SECONDARY;
       inner.innerHTML = `
-        <a class="site-logo" href="index.html"><img src="logo-blue.png" alt="poda" /></a>
+        <a class="site-logo" href="index.html"><img src="${logo}" alt="poda" /></a>
         <nav class="site-header__utility site-header__utility--home" aria-label="More from poda">
           ${homeLinks.map(i => linkHTML(i, active)).join("")}
         </nav>
@@ -93,7 +95,7 @@
     }
 
     inner.innerHTML = `
-      <a class="site-logo" href="index.html"><img src="logo-blue.png" alt="poda" /></a>
+      <a class="site-logo" href="index.html"><img src="${logo}" alt="poda" /></a>
       <nav class="site-nav" aria-label="Primary">
         ${PRIMARY.map(i => linkHTML(i, active)).join("")}
         <a class="site-nav__folders" href="${FOLDERS_HREF}">Folders</a>

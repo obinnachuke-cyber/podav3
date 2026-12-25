@@ -60,7 +60,7 @@ body.hiw-page { background: var(--bg-box); }
 .hiw .apply-choice.is-selected:hover { color: #fff; }
 
 /* Screen 4: the chosen category's examples. The label only shows without JS. */
-.hiw-cat { margin: 0 0 6px; font-family: var(--font); font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.hiw-cat { margin: 0 0 6px; font-family: var(--font); font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-ink); }
 .hiw.is-live .hiw-cat { display: none; }
 [data-cat-list][hidden] { display: none; }
 .hiw:not(.is-live) [data-cat-list] + [data-cat-list] { margin-top: 22px; }

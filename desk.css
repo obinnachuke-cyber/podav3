@@ -1,5 +1,8 @@
 :root{--blue:var(--accent);--grey:var(--bg-box-hover);--mono:var(--font)}
 .inbox-stage{
+  /* The collage keeps its light windows and papers on the navy backdrop. */
+  --bg:#fff;--bg-box:#F2F1ED;--bg-box-hover:#E8E6E0;--text:#15151A;--text-dim:#4A4A47;--text-faint:#8A8882;
+  --border:rgba(21,21,26,.14);--border-light:rgba(21,21,26,.26);--accent-ink:#244CFF;
   display:flow-root;
   background:#181e41;
   
@@ -74,6 +77,10 @@ footer,.list h2,.row .meta,.mailLink{font:bold 12px var(--mono);text-transform:u
 .notice{font:12px var(--mono);color:var(--text-dim)}
 .cover{bottom:0;left:22%;width:21%;background:var(--bg-box);z-index:2}
 .cover img{height:auto;aspect-ratio:4/5}
+/* Title strips on the loose prints, same bar as the After Hours window. */
+.tab{position:absolute;top:0;z-index:1;min-height:0;padding:3px 9px;font-size:clamp(10px,1.1cqw,12px);letter-spacing:.05em}
+.tab--right{right:0;max-width:100%}
+.tab--full{left:0;right:0}
 .filename{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cover .bar{font-size:clamp(10px,1.1cqw,12px);letter-spacing:.05em;gap:2px}
 .menu{top:48%;left:45%;width:24%;z-index:3;background:var(--bg-box);padding:5px}
