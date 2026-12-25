@@ -160,7 +160,7 @@
     footer.innerHTML = `
       <div class="footer-top">
         <div class="footer-brand-block">
-          <img class="footer-brand" src="logo-white.png" alt="poda" />
+          <img class="footer-brand" src="logo-blue.png" alt="poda" />
           <span class="footer-tag">Selective retail / market intelligence</span>
           <span class="footer-tag">New York + Washington, DC + Los Angeles</span>
         </div>

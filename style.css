@@ -2607,6 +2607,15 @@ button.card-link {
    the ticker, since the footer sits inside .portal-shell on inner pages,
    which clips 100vw bleeds — see the note-article__header comment above). */
 .site-footer {
+  /* White panel on the navy page. Everything inside uses the light palette
+     again, so the signup form and links need no other changes. */
+  --band-purple: #FFFFFF;
+  --band-purple-text: #181e41;
+  --bg: #FFFFFF; --bg-box: #F2F1ED; --bg-box-hover: #E8E6E0;
+  --text: #15151A; --text-dim: #4A4A47; --text-faint: #8A8882;
+  --border: rgba(21, 21, 26, 0.14); --border-light: rgba(21, 21, 26, 0.26);
+  --accent-ink: #244CFF;
+  color-scheme: light;
   display: block;
   margin-top: 32px;
   padding-top: 22px;
@@ -2677,7 +2686,7 @@ button.card-link {
   justify-content: space-between;
   margin-top: 20px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  border-top: 1px solid var(--border-light);
   font-family: var(--font);
   font-size: 10px;
   letter-spacing: 0.08em;
