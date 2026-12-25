@@ -59,6 +59,7 @@ footer,.list h2,.row .meta,.mailLink{font:bold 12px var(--mono);text-transform:u
 .read{color:var(--blue);font:bold 1.1cqw var(--mono);text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;display:inline-block;padding:5px 0}
 .feature:hover .read{background:var(--blue);color:white}
 .empty h2{font-size:7.3cqw}
+.empty h2:empty{display:none}
 .empty p,.empty button{font: 2.3cqw var(--font-serif)}
 .empty button{text-decoration:underline}
 .win,.menu,.cover,dialog{color:var(--text);background:var(--grey);border:2px solid;border-color:#f9ffff #131324 #131324 #f9ffff;box-shadow:inset -2px -2px #808080,inset 1px 1px white,0 0 0 1px var(--border-light),3px 4px #070e443d;padding:3px}

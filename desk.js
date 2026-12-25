@@ -59,8 +59,9 @@ function show(){
     if(source) $('.art').src=source;
     fit();
   } else {
-    $('.empty h2').textContent=filter==='new'?'Inbox':caption;
-    $('.empty p').textContent=filter==='new'?'No notes published yet.':'No '+caption+' notes yet.';
+    // No big title and no category name: just say there are no notes yet.
+    $('.empty h2').textContent='';
+    $('.empty p').textContent='No notes yet.';
     $('.empty button').hidden=filter==='new';
   }
   $('#listTitle').textContent=filter==='new'?'All notes':caption+' notes';
