@@ -3270,8 +3270,9 @@ async function handleShopProducts(request, env) {
         condition: p.condition, condition_notes: p.condition_notes, measurements: p.measurements,
         price_cents: p.price_cents, currency: p.currency, is_unique: p.is_unique,
         is_available: available, availability: available ? "available" : p.quantity > 0 ? "held" : "sold",
-        // Checkout remains subject to the order-hold function's drop gate.
-        checkout_allowed: folder.drop_open === true && Number(p.price_cents) > 0,
+        // Always-on shop: a priced piece in a scheduled or live folder can be bought.
+        // The order-hold function in the database makes the same check.
+        checkout_allowed: Number(p.price_cents) > 0,
         image_paths: images.map(i => i.path).filter(path => typeof path === "string" && path),
         supplier_name: supplier && supplier.type !== "consignor" ? supplier.name : null,
         supplier_type: supplier ? supplier.type : null
