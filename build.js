@@ -47,6 +47,8 @@ const INCLUDE = [
   "assets/inbox/after-hours.webp",
   "assets/inbox/rush-hour.webp",
   "assets/inbox/lowlife.webp",
+  "assets/ground-floor/ground-floor-v3.mp4",
+  "assets/ground-floor/ground-floor-poster.jpg",
   "note.html",
   "policies.html",
   "terms.html",

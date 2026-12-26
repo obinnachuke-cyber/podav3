@@ -1218,6 +1218,41 @@
   // A folder whose drop has not opened: the countdown and sealed tiles beside
   // the feed. A folder that was archived without ever opening shows a closed
   // notice in place of the countdown. opts.back is HTML above the header.
+  function groundFloorBannerHTML() {
+    return `
+      <section class="ff-ground" aria-labelledby="groundFloorTitle">
+        <h1 class="page-name" id="groundFloorTitle">Ground Floor</h1>
+        <div class="ff-ground__media">
+          <video class="ff-ground__video" data-ground-video muted loop playsinline preload="metadata"
+            width="814" height="560" poster="/assets/ground-floor/ground-floor-poster.jpg" aria-label="Ground Floor visual film">
+            <source src="/assets/ground-floor/ground-floor-v3.mp4" type="video/mp4">
+          </video>
+          <button class="ff-ground__toggle" type="button" data-ground-toggle aria-label="Play Ground Floor video" hidden>▶</button>
+        </div>
+      </section>`;
+  }
+
+  function mountGroundFloorBanner(mount) {
+    const video = mount.querySelector("[data-ground-video]");
+    const toggle = mount.querySelector("[data-ground-toggle]");
+    if (!video || !toggle) return;
+    video.muted = true;
+    const sync = () => {
+      toggle.textContent = video.paused ? "▶" : "Ⅱ";
+      toggle.setAttribute("aria-label", video.paused ? "Play Ground Floor video" : "Pause Ground Floor video");
+    };
+    video.addEventListener("play", sync);
+    video.addEventListener("pause", sync);
+    video.addEventListener("error", () => { toggle.hidden = true; });
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+      if (video.paused) video.play().catch(sync);
+      else video.pause();
+    });
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) video.play().catch(sync);
+    sync();
+  }
+
   function buildingFolderHTML(folder, content, opts) {
     const o = opts || {};
     const closed = folder.status === "archived";
@@ -1227,17 +1262,18 @@
         <article class="folder-page ff-page ff-page--building">
           ${o.back || ""}
           ${timerHTML(folder, closed)}
+          ${o.landing ? groundFloorBannerHTML() : `
           <header class="ff-head ff-head--b">
             <div class="ff-head__row">
               <h1 class="ff-tab ff-tab--title">${esc(folder.number == null ? folder.title : `${pad(folder.number, 3)} - ${folder.title}`)}</h1>
               ${closed ? `<span class="ff-state ff-state--past">${STATE_LABELS.past}</span>` : ""}
             </div>
             ${folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : ""}
-          </header>
-          <section class="ff-bmain">
-            <div class="ff-looking">
+          </header>`}
+          <section class="ff-bmain${o.landing ? " ff-bmain--ground" : ""}">
+            ${o.landing ? "" : `<div class="ff-looking">
               <h2 class="ff-looking__h">take a look below at the <span class="ff-looking__w" data-ff-swap>items</span> <span class="ff-looking__t">we’re looking at</span></h2>
-            </div>
+            </div>`}
             ${buildingFeedHTML(entries, folder)}
           </section>
         </article>
@@ -1252,6 +1288,7 @@
     startCountdown(mount, skew);
     if (window.PodaEdit) window.PodaEdit.mount();
     startLookingSwap(mount);
+    mountGroundFloorBanner(mount);
     markSeen(folder.id);
     markSeen("feed:" + folder.id);
   }
@@ -1446,7 +1483,7 @@
     try { content = await market().getPublicFolderContent(folder.id); }
     catch (error) { console.error("Could not load the building folder:", error); }
 
-    mountBuilding(mount, folder, content, clockSkew(folders));
+    mountBuilding(mount, folder, content, clockSkew(folders), { landing: true });
   }
 
   /* ============================================================

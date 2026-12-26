@@ -4905,3 +4905,36 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
   padding: 22px 24px; border: 1px solid var(--border);
   background: #FFFFFF; color: var(--text-dim); font-size: 0.95rem; line-height: 1.6;
 }
+
+
+/* Homepage film: use the same quiet mono section label as Index. */
+.ff-ground { margin: 0; min-width: 0; }
+.ff-ground .page-name { margin: 0 0 18px; }
+.ff-ground__media { position: relative; background: #181818; }
+.ff-ground__video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 460px;
+  aspect-ratio: 814 / 560;
+  object-fit: contain;
+}
+.ff-ground__toggle {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.28);
+  background: rgba(24,24,24,.7);
+  color: #fff;
+  font: 12px var(--font);
+  cursor: pointer;
+}
+.ff-ground__toggle[hidden] { display: none; }
+.ff-ground__toggle:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.ff-root:has(.ff-ground) .ff-timer { position: static; margin: 0 0 14px; }
+.ff-bmain--ground { margin-top: 30px; }
