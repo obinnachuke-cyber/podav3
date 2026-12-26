@@ -21,6 +21,14 @@
    Requires: supabase.min.js, supabase-config.js, db.js, marketplace-db.js
    (tz.js optional: drop times then show in the release's own timezone)
    ============================================================ */
+
+/* Public folder concept switch. false = the public site is a plain Shop: no
+   "Folder 002 / Live / ground floor" header, no Feed bar or panel, no Ground
+   Floor banner, no "Past releases" link, no folder homepage, and archive.html
+   and folder.html send visitors home. Folders stay in Admin. To bring the
+   public folders back set this to true here and in layout.js (see
+   RESTORE_FOLDERS.md). */
+const PUBLIC_FOLDERS = false;
 (function () {
   "use strict";
 
@@ -1217,6 +1225,21 @@
       products.length ? `${products.length} piece${products.length === 1 ? "" : "s"}` : ""
     ].filter(Boolean).join(" · ");
     const countText = newCount > 9 ? "9+" : String(newCount);
+    // Plain Shop: only the pieces. No folder header, no Feed bar, tab or panel.
+    if (!PUBLIC_FOLDERS && kind === "live") {
+      return `
+      <div class="ff-root" data-ff-root>
+        <article class="folder-page shop-page ff-page">
+          <section class="ff-drop">
+            ${products.length ? `
+            <div class="items-grid">${products.map(p => productCard((o.folderById && o.folderById.get(p.edit_id)) || folder, p)).join("")}</div>`
+              : `<p class="status-message">No pieces available right now.</p>`}
+          </section>
+          ${o.afterDrop || ""}
+          ${o.footer || ""}
+        </article>
+      </div>`;
+    }
     return `
       <div class="ff-root" data-ff-root>
         <article class="folder-page shop-page ff-page">
@@ -1443,7 +1466,7 @@
         kind: "live",
         folderById: new Map((folders || []).map(f => [f.id, f])),
         afterDrop: "",
-        footer: `<p class="shop-footer"><a class="product-link" href="archive.html">Past releases →</a></p>`
+        footer: PUBLIC_FOLDERS ? `<p class="shop-footer"><a class="product-link" href="archive.html">Past releases →</a></p>` : ""
       });
       openPieceFromUrl();
       landed();
@@ -1546,8 +1569,8 @@
     // ?view=shop always shows the Shop; ?view=home always shows the five
     // folders, even while a release is live or being built.
     const view = new URLSearchParams(window.location.search).get("view");
-    const forceShop = view === "shop";
-    const forceHome = view === "home";
+    const forceShop = view === "shop" || !PUBLIC_FOLDERS;
+    const forceHome = PUBLIC_FOLDERS && view === "home";
 
     let folders = null;
     if (window.PodaDB && window.PodaDB.isConfigured && market()) {
@@ -1978,6 +2001,11 @@
   }
 
   function start() {
+    // Folders are not public: the Archive and folder pages send visitors home.
+    if (!PUBLIC_FOLDERS && (document.getElementById("archiveGrid") || document.getElementById("folderPage"))) {
+      window.location.replace("/");
+      return;
+    }
     handleCheckoutReturn();
     // index.html carries both the folder homepage and the Shop.
     if (document.getElementById("landingHome") && document.getElementById("landingShop")) {

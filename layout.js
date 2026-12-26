@@ -212,9 +212,14 @@
   const FOLDERS_HREF = "index.html?view=home";
 
   // "seller" marks the link that turns into "My Closet" for a signed-in seller.
+  // Public folders switch: keep in step with PUBLIC_FOLDERS in folders.js.
+  const PUBLIC_FOLDERS = false;
+  window.PODA_PUBLIC_FOLDERS = PUBLIC_FOLDERS; // note.html, study.js and script.js read this
   const SECONDARY = [
-    { href: "archive.html", label: "Archive" },
-    { href: FOLDERS_HREF, label: "Folders" },
+    ...(PUBLIC_FOLDERS ? [
+      { href: "archive.html", label: "Archive" },
+      { href: FOLDERS_HREF, label: "Folders" }
+    ] : []),
     { href: "seller.html", label: "Seller login", seller: true },
     { href: "admin.html", label: "Admin" }
   ];

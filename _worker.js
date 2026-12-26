@@ -3299,6 +3299,10 @@ export default {
     // Request an Edit is paused; old entry points now send visitors to Index.
     if (["/source", "/source.html", "/request-an-edit", "/request-edit"].includes(url.pathname)) return Response.redirect(new URL("/index", url.origin).href, 302);
 
+    // Public folders are switched off (see RESTORE_FOLDERS.md): the Archive and
+    // folder pages send visitors to the Shop. Delete this line to bring them back.
+    if (["/archive", "/archive.html", "/folder", "/folder.html"].includes(url.pathname)) return Response.redirect(new URL("/", url.origin).href, 302);
+
     // Old page names, kept so saved and shared links still work.
     const MOVED = { "/lookbook": "/index", "/lookbook.html": "/index", "/market-notes": "/inbox", "/market-notes.html": "/inbox" };
     if (MOVED[url.pathname]) return Response.redirect(`${url.origin}${MOVED[url.pathname]}${url.search}`, 301);

@@ -526,7 +526,7 @@ function inboxRowHTML(note) {
 // its Updates section.
 function inboxUpdateRowHTML(update) {
   const folder = inboxFolders[update.edit_id];
-  if (!folder) return "";
+  if (!window.PODA_PUBLIC_FOLDERS || !folder) return "";
   const text = String(update.body || "").trim().replace(/\s+/g, " ");
   const title = text.length > 110 ? `${text.slice(0, 107)}…` : text;
   const date = new Date(update.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

@@ -189,7 +189,7 @@
 
     const related = [];
     if (study.relatedNoteId) related.push(`<a class="product-link" href="note.html?id=${encodeURIComponent(study.relatedNoteId)}">Read the related note →</a>`);
-    if (study.relatedDropId) related.push(`<a class="product-link" href="folder.html?id=${encodeURIComponent(study.relatedDropId)}">Open the folder →</a>`);
+    if (window.PODA_PUBLIC_FOLDERS && study.relatedDropId) related.push(`<a class="product-link" href="folder.html?id=${encodeURIComponent(study.relatedDropId)}">Open the folder →</a>`);
 
     page.innerHTML = `
       <article class="study-article">
