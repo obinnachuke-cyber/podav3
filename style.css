@@ -5356,6 +5356,7 @@ body:not(.admin-body) main:has(~ .site-footer):not([hidden]) {
 
 /* Smaller iPhone/phone artwork without shrinking the accessible 44px hit area. */
 @media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  .poda-elevator__arrows { flex-direction: row-reverse; }
   .poda-elevator__chevron { transform: scale(.75); }
   .poda-elevator__arrow--down .poda-elevator__chevron { transform: rotate(180deg) scale(.75); }
 }
