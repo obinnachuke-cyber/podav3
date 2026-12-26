@@ -5079,3 +5079,8 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
 }
 .pd-actions .folder-buy:hover, .pd-actions .folder-buy:focus-visible { background: #1a3bd1; outline: none; }
 .pd-actions .folder-inquire { align-self: flex-start; }
+
+/* Index tiles in the feed: the name sat 44px tall because of the site-wide
+   minimum size on links, which pushed the caption far below it. */
+.ed-index__name, .ed-index__links .ed-link { min-height: 0; }
+.ed-index__info { margin: 6px 0 0; }
