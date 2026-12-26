@@ -960,21 +960,162 @@
       </section>`;
   }
 
-  function buildingFeedHTML(entries, folder) {
-    const filters = [["all", "All"], ["lookbook", "Index"], ["notes", "Notes"], ["updates", "Updates"]];
-    const ix = entries.filter(e => e.study);
-    const rest = entries.filter(e => !e.study);
-    return `
-      <div class="ff-feed" data-feed>
-        <div class="ff-filters" role="group" aria-label="Filter the feed">
-          ${filters.map(([key, label], i) =>
-            `<button type="button" data-f="${key}" aria-pressed="${i === 0}"${i === 0 ? ' class="on"' : ""}>${label}</button>`).join("")}
-          <span class="ff-order">Newest ↓</span>
+  // The homepage is a folder journal, not a global Index. Its entries keep
+  // their actual placement/publish dates, and are interleaved before rendering.
+  const ED_ZONE = "America/New_York";
+  function editorialDay(iso) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return iso;
+    if (!ts(iso)) return "";
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: ED_ZONE, year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(new Date(iso));
+    const v = k => parts.find(p => p.type === k).value;
+    return `${v("year")}-${v("month")}-${v("day")}`;
+  }
+
+  function editorialTime(iso) {
+    if (!iso || /^\d{4}-\d{2}-\d{2}$/.test(iso) || !ts(iso)) return "";
+    return new Intl.DateTimeFormat("en-US", { timeZone: ED_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+  }
+
+  function editorialDateLabel(day) {
+    if (!day) return "Undated";
+    return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" })
+      .format(new Date(day + "T12:00:00Z"));
+  }
+
+  function editorialStamp(iso) {
+    const time = editorialTime(iso);
+    return time ? `<time class="ed-time" datetime="${esc(iso)}">${esc(time)}</time>` : "";
+  }
+
+  function newestStamp(a, b) { return ts(a) > ts(b) ? a : (b || a); }
+
+  function buildEditorialFeed(content, folder) {
+    const entries = [];
+    (content.studies || []).filter(s => s.relatedDropId === folder.id).forEach(s => {
+      const iso = newestStamp(s.folderAddedAt, s.publishedAt || s.date || s.createdAt);
+      entries.push({ type: "lookbook", iso, study: s, order: Number(s.releaseOrder) || 0 });
+    });
+    (content.notes || []).filter(n => n.folderId === folder.id).forEach(n => {
+      const iso = newestStamp(n.folderAddedAt, n.publishedAt || n.createdAt);
+      entries.push({ type: "notes", iso, note: n });
+    });
+    (content.updates || []).forEach(u => entries.push({ type: "updates", iso: u.created_at, update: u }));
+    const previews = Array.isArray(content.productPreviews) ? content.productPreviews :
+      (folder.drop_open ? (content.products || []).filter(p => p.is_available || p.availability === "available" || p.availability === "sold")
+        .map(p => ({ ...p, added_at: editorialDay(folder.launched_at || folder.publish_at) })) : []);
+    previews.forEach(p => entries.push({ type: "products", iso: p.added_at || p.created_at, product: p, order: Number(p.position) || 0 }));
+    entries.forEach(e => { e.day = editorialDay(e.iso); e.date = ts(e.iso); });
+    return entries.sort((a, b) => b.day.localeCompare(a.day) || b.date - a.date || (b.order || 0) - (a.order || 0));
+  }
+
+  function editorialText(value, limit) {
+    const s = String(value || "").replace(/\s+/g, " ").trim();
+    if (s.length <= limit) return s;
+    const cropped = s.slice(0, limit);
+    return (cropped.replace(/\s+\S*$/, "") || cropped) + "…";
+  }
+
+  function editorialIndexHTML(e, folder) {
+    const s = e.study;
+    const images = [...new Set([s.coverImage, ...(Array.isArray(s.images) ? s.images : [])].filter(Boolean))];
+    const shown = images.slice(0, 3);
+    const href = s.kind && s.slug ? `/index/${encodeURIComponent(s.slug)}` : `study.html?id=${encodeURIComponent(s.id)}`;
+    const handle = String(s.instagram || "").replace(/^@+/, "");
+    const title = String(s.title || "").trim();
+    const name = handle && (!title || title.replace(/^@+/, "").toLowerCase() === handle.toLowerCase()) ? "@" + handle : (title || (handle ? "@" + handle : "Index"));
+    const caption = s.folderCaption || "";
+    return `<article class="ff-entry ed-index${shown.length > 1 ? " ed-index--multi" : ""}" data-type="lookbook">
+      <a class="ed-index__images ed-index__images--${shown.length || 1}" href="${href}" aria-label="Open ${esc(name)}">
+        ${shown.length ? shown.map((url, i) => `<img src="${esc(url)}" alt="${esc(name + (shown.length > 1 ? " — image " + (i + 1) : ""))}" loading="lazy" decoding="async">`).join("") : `<span class="ed-index__empty">No image</span>`}
+      </a>
+      <div class="ed-index__info"><a class="ed-index__name" href="${href}">${esc(name)}</a>${editorialStamp(e.iso)}</div>
+      ${s.framing ? `<p class="ed-framing">${esc(s.framing)}</p>` : ""}
+      ${caption ? `<p class="ed-caption">${esc(caption)}</p>` : ""}
+      <div class="ed-index__links"><a class="ed-inquire" href="${esc(indexInquiryHref(folder, s))}"><span aria-hidden="true" class="ed-search"></span> inquire</a>${images.length > shown.length ? `<a class="ed-link" href="${href}">+${images.length - shown.length} images →</a>` : ""}</div>
+    </article>`;
+  }
+
+  function editorialNoteHTML(e, align) {
+    const n = e.note, p = notePreview(n);
+    const href = `note.html?id=${encodeURIComponent(n.id)}`;
+    const raw = String(n.category || "").toLowerCase();
+    const label = ({ buy: "Bullish", sell: "Bearish", bullish: "Bullish", bearish: "Bearish", watch: "Watch", exit: "Exit" })[raw] || "Notes";
+    const lead = editorialText(n.subtitle || p.thesis || p.excerpt, 180);
+    const excerpt = editorialText(p.excerpt, 180);
+    return `<article class="ff-entry ed-note ed-align--${align}" data-type="notes">
+      <div class="ed-entry-head"><span>Market Note / ${esc(label)}</span>${editorialStamp(e.iso)}</div>
+      <a class="ed-note__body${n.coverImage ? " ed-note__body--art" : ""}" href="${href}">
+        ${n.coverImage ? `<img class="ed-note__art" src="${esc(n.coverImage)}" alt="${esc(n.coverImageAlt || n.title || "Market note")}" loading="lazy" decoding="async">` : ""}
+        <div class="ed-note__copy"><h2>${esc(n.title || "Untitled")}</h2>
+          ${lead ? `<p class="ed-note__lead">${esc(lead)}</p>` : ""}
+          ${excerpt && excerpt !== lead && n.subtitle ? `<p class="ed-note__excerpt">${esc(excerpt)}</p>` : ""}
+          <span class="ed-link">Read note →</span>
         </div>
-        ${ix.length ? `<div class="ff-ix">${ixGroups(ix).map(g => ixGroupHTML(g, folder)).join("")}</div>` : ""}
-        ${rest.length ? `<div class="ff-rail">${rest.map(feedEntryHTML).join("")}</div>` : ""}
-        <p class="ff-empty"${entries.length ? " hidden" : ""}>Nothing posted yet. Updates, notes and images appear here as they are published.</p>
-      </div>`;
+      </a>
+    </article>`;
+  }
+
+  function editorialUpdateHTML(e, align) {
+    const u = e.update;
+    return `<article class="ff-entry ed-update ed-align--${align}" data-type="updates">
+      <div class="ed-entry-head"><span class="ed-user">@poda</span>${editorialStamp(e.iso)}</div>
+      <p>${esc(u.body || "")}</p>
+      ${u.image_path ? `<img src="${esc(market().noteMediaUrl(u.image_path))}" alt="Update from poda" loading="lazy" decoding="async">` : ""}
+    </article>`;
+  }
+
+  function editorialShopHTML(entries, align) {
+    return `<article class="ff-entry ed-shop ed-align--${align}" data-type="products">
+      <div class="ed-shop__title"><span>SHOP / NEW PIECES</span>${editorialStamp(entries[0].iso)}</div>
+      <div class="ed-shop__grid" style="--ed-shop-cols:${Math.min(entries.length, 4)}">
+        ${entries.map(e => {
+          const p = e.product, path = Array.isArray(p.image_paths) ? p.image_paths[0] : "";
+          return `<div class="ed-shop__piece">${path ? `<img src="${esc(market().productImageUrl(path))}" alt="${esc(p.title || "")}" loading="lazy" decoding="async">` : `<span class="ed-shop__empty">No image</span>`}
+            <p>${esc(p.title || "Untitled")}</p>${editorialStamp(e.iso)}</div>`;
+        }).join("")}
+      </div>
+      <a class="ed-shop__link" href="index.html?view=shop">Visit shop →</a>
+    </article>`;
+  }
+
+  // Only group consecutive posts of the same kind within the same day. A
+  // note, update or shop window therefore appears exactly where its time falls.
+  function editorialDayHTML(day, entries, folder, dayIndex) {
+    let html = "", i = 0, block = dayIndex;
+    while (i < entries.length) {
+      const entry = entries[i], align = block++ % 2 ? "right" : "left";
+      if (entry.study) {
+        const run = [];
+        while (i < entries.length && entries[i].study && run.length < 3) run.push(entries[i++]);
+        html += `<div class="ed-index-run ed-index-run--${run.length} ed-align--${align}">${run.map(e => editorialIndexHTML(e, folder)).join("")}</div>`;
+      } else if (entry.product) {
+        const run = [];
+        while (i < entries.length && entries[i].product && run.length < 4) run.push(entries[i++]);
+        html += editorialShopHTML(run, align);
+      } else {
+        html += entry.note ? editorialNoteHTML(entry, align) : editorialUpdateHTML(entry, align);
+        i++;
+      }
+    }
+    return `<section class="ed-day" data-editorial-day>
+      <div class="ed-day__date">${day ? `<time datetime="${esc(day)}">${esc(editorialDateLabel(day))}</time>` : "Undated"}</div>
+      <div class="ed-day__posts">${html}</div>
+    </section>`;
+  }
+
+  function buildingFeedHTML(entries, folder) {
+    const filters = [["all", "All"], ["lookbook", "Index"], ["notes", "Notes"], ["updates", "Updates"], ["products", "Shop"]];
+    const days = new Map();
+    entries.forEach(e => { if (!days.has(e.day)) days.set(e.day, []); days.get(e.day).push(e); });
+    return `<div class="ff-feed ed-feed" data-feed>
+      <div class="ff-filters" role="group" aria-label="Filter the feed">
+        ${filters.map(([key, label], i) => `<button type="button" data-f="${key}" aria-pressed="${i === 0}"${i === 0 ? ' class="on"' : ""}>${label}</button>`).join("")}
+        <span class="ff-order">Newest ↓</span>
+      </div>
+      <div class="ed-timeline">${[...days].map(([day, items], i) => editorialDayHTML(day, items, folder, i)).join("")}</div>
+      <p class="ff-empty"${entries.length ? " hidden" : ""}>Nothing posted yet.</p>
+    </div>`;
   }
 
   function feedHTML(entries) {
@@ -997,6 +1138,9 @@
       const on = key === "all" || el.dataset.type === key;
       el.hidden = !on;
       if (on) shown++;
+    });
+    feed.querySelectorAll("[data-editorial-day]").forEach(day => {
+      day.hidden = !day.querySelector(".ff-entry:not([hidden])");
     });
     const empty = feed.querySelector(".ff-empty");
     if (empty) {
@@ -1241,13 +1385,13 @@
 
   function buildingFolderHTML(folder, content, opts) {
     const o = opts || {};
-    const closed = folder.status === "archived";
-    const entries = buildFeed(content, feedSeenMs(folder));
+    const closed = folder.status === "archived" && !folder.drop_open;
+    const entries = buildEditorialFeed(content, folder);
     return `
       <div class="ff-root" data-ff-root>
         <article class="folder-page ff-page ff-page--building">
           ${o.back || ""}
-          ${timerHTML(folder, closed)}
+          ${folder.drop_open || o.preview ? "" : timerHTML(folder, closed)}
           ${o.landing ? groundFloorBannerHTML() : `
           <header class="ff-head ff-head--b">
             <div class="ff-head__row">
@@ -1257,9 +1401,6 @@
             ${folder.standfirst ? `<p class="ff-stand">${esc(folder.standfirst)}</p>` : ""}
           </header>`}
           <section class="ff-bmain${o.landing ? " ff-bmain--ground" : ""}">
-            ${o.landing ? "" : `<div class="ff-looking">
-              <h2 class="ff-looking__h">take a look below at the <span class="ff-looking__w" data-ff-swap>items</span> <span class="ff-looking__t">we’re looking at</span></h2>
-            </div>`}
             ${buildingFeedHTML(entries, folder)}
           </section>
         </article>
@@ -1314,7 +1455,7 @@
 
   // Old links such as folder.html?id=…#updates (from the Inbox) now open the
   // Feed on that kind of post. #drop scrolls to the drop.
-  const HASH_FILTER = { updates: "updates", notes: "notes", imagery: "lookbook", lookbook: "lookbook", feed: "all" };
+  const HASH_FILTER = { updates: "updates", notes: "notes", imagery: "lookbook", lookbook: "lookbook", products: "products", feed: "all" };
 
   function applyFeedHash(mount) {
     const name = (window.location.hash || "").replace("#", "");
@@ -1497,11 +1638,13 @@
       try { folders = await market().getPublicFolders(); }
       catch (error) { console.error("Could not load the landing view:", error); }
     }
-    const hasShop = !!(folders && folders.some(f => f.is_shop));
-    const showShop = forceHome ? false : (forceShop || hasShop);
+    // The root stays editorial even when the drop opens; Shop remains its
+    // own destination. Prefer an open building folder, then the current drop.
+    const shopFolder = (folders || []).find(f => f.is_shop) || null;
+    const showShop = forceShop && !forceHome;
     const building = (showShop || forceHome || !buildingEl)
       ? null
-      : pickBuilding(folders, Date.now() + clockSkew(folders));
+      : (pickBuilding(folders, Date.now() + clockSkew(folders)) || shopFolder);
     const showBuilding = !!building;
     const showHome = !showShop && !showBuilding;
 
@@ -1550,7 +1693,13 @@
   /* —— Boot —— */
   // Shared with other pages (the Inbox marks itself opened; the admin
   // renders the private preview with the same markup the public sees).
-  window.PodaFolders = { markSeen, renderFolder, stateInfo, folderName };
+  function renderEditorialPreview(mount, folder, content) {
+    mount.innerHTML = buildingFolderHTML(folder, content, { landing: true, preview: true });
+    bindFeedUI(mount);
+    mountGroundFloorBanner(mount);
+  }
+
+  window.PodaFolders = { markSeen, renderFolder, renderEditorialPreview, stateInfo, folderName };
 
   /* ============================================================
      Piece detail. A tap on a card opens every photo, the size, condition,

@@ -260,7 +260,7 @@
     const pub = publicList.find(f => f.id === id) || null;
     const shop = publicList.find(f => f.is_shop) || null;
     R.data = {
-      release, placements, updates, pub,
+      release, placements, updates, pub, publicList,
       shopId: shop ? shop.id : null,
       shop,
       notes: noteState.notes.filter(n => n.folderId === id),
@@ -350,12 +350,15 @@
 
     const setsHTML = d.studies.length ? d.studies.map((s, i) => `
       <div class="rel-row">
+        ${s.coverImage || (s.images || [])[0] ? `<img class="rel-index-thumb" src="${esc(s.coverImage || s.images[0])}" alt="" loading="lazy">` : ""}
         <div class="rel-row__main">
           <p class="rel-row__title">${esc(s.title || "Untitled")}</p>
           <p class="rel-row__meta">${chip(s.status === "published" ? "Published" : "Draft", s.status === "published")}
             ${(s.images || []).length} image${(s.images || []).length === 1 ? "" : "s"}</p>
+          ${s.folderCaption ? `<p class="rel-folder-caption">${esc(s.folderCaption)}</p>` : ""}
         </div>
         <div class="rel-actions">
+          <button type="button" class="btn" data-rel="folder-caption" data-id="${esc(s.id)}">Folder caption</button>
           <button type="button" class="btn" data-rel="move-set" data-id="${esc(s.id)}" data-dir="-1" ${i === 0 ? "disabled" : ""} aria-label="Move up">↑</button>
           <button type="button" class="btn" data-rel="move-set" data-id="${esc(s.id)}" data-dir="1" ${i === d.studies.length - 1 ? "disabled" : ""} aria-label="Move down">↓</button>
           <button type="button" class="btn" data-rel="edit-set" data-id="${esc(s.id)}">Edit</button>
@@ -398,7 +401,7 @@
           <p class="rel-row__title">${i + 1}. ${esc(p.editorial_title || pr.title || "Untitled")}</p>
           <p class="rel-row__meta">${esc(pr.brand || "")} · ${esc(seller)}${sellerType ? ` · ${esc(sellerType)}` : ""}
             ${hold ? chip("On hold / not available", false) : ""}
-            ${p.editorial_title || p.editorial_copy ? " · custom copy" : ""}</p>
+            ${p.editorial_title || p.editorial_copy ? " · custom copy" : ""}${p.created_at ? ` · added ${esc(fmtLocal(p.created_at))}` : ""}</p>
         </div>
         <div class="rel-actions">
           <button type="button" class="btn" data-rel="move-product" data-id="${esc(p.id)}" data-dir="-1" ${i === 0 ? "disabled" : ""} aria-label="Move up">↑</button>
@@ -407,14 +410,14 @@
           <button type="button" class="btn" data-rel="remove-product" data-id="${esc(p.id)}">Remove</button>
         </div>
       </div>`;
-    }).join("") : `<p class="rel-note">No products selected. They stay private until the drop.</p>`;
+    }).join("") : `<p class="rel-note">No products selected.</p>`;
 
     body.innerHTML = `
       <div class="section-bar section-bar--admin">
         <span class="section-bar__title">Contents</span>
         <span class="section-bar__action">${addMenuHTML()}</span>
       </div>
-      <p class="rel-note">Public order: Market Notes, Index, Updates, then the drop. Each item publishes on its own; products stay private until the drop time (see Settings).</p>
+      <p class="rel-note">The homepage mixes published folder posts by date. Accepted, visible products get photo previews; purchase availability is controlled by the drop.</p>
       <section class="rel-block"><div class="section-bar"><span class="section-bar__label">01</span><span class="section-bar__title">Market Notes</span></div>${notesHTML}</section>
       <section class="rel-block"><div class="section-bar"><span class="section-bar__label">02</span><span class="section-bar__title">Index</span></div>${setsHTML}</section>
       <section class="rel-block"><div class="section-bar"><span class="section-bar__label">03</span><span class="section-bar__title">Updates</span></div>${updatesHTML}</section>
@@ -456,15 +459,53 @@
   async function setNoteFolder(noteId, folderId) {
     const note = noteState.notes.find(n => n.id === noteId);
     if (!note) return;
-    note.folderId = folderId;
-    await D().upsertNote(note);
+    const next = { ...note, folderId };
+    if (folderId && note.folderId !== folderId) next.folderAddedAt = new Date().toISOString();
+    if (!folderId) delete next.folderAddedAt;
+    await D().upsertNote(next);
+    Object.assign(note, next);
+    if (!folderId) delete note.folderAddedAt;
   }
 
-  async function setSetFolder(setId, folderId) {
+  async function setSetFolder(setId, folderId, caption) {
     const s = studyState.studies.find(x => x.id === setId);
     if (!s) return;
-    s.relatedDropId = folderId;
-    await D().upsertStudy(s);
+    const next = { ...s, relatedDropId: folderId };
+    if (folderId && s.relatedDropId !== folderId) {
+      next.folderAddedAt = new Date().toISOString();
+      next.folderCaption = "";
+    }
+    if (caption !== undefined && folderId) next.folderCaption = String(caption).trim().slice(0, 280);
+    if (!folderId) { delete next.folderCaption; delete next.folderAddedAt; }
+    await D().upsertStudy(next);
+    Object.assign(s, next);
+    if (!folderId) { delete s.folderCaption; delete s.folderAddedAt; }
+  }
+
+  function folderCaptionFor(container, id) {
+    const field = [...container.querySelectorAll("[data-folder-caption]")].find(el => el.dataset.folderCaption === id);
+    return field ? field.value : undefined;
+  }
+
+  function openFolderCaption(id) {
+    const s = studyState.studies.find(x => x.id === id);
+    if (!s || !s.relatedDropId) return;
+    R.modal = { kind: "folder-caption", id };
+    openModalHTML("Folder caption", `
+      <div class="field field--full"><label for="relFolderCaptionOnly">Short caption, only in this folder's timeline</label>
+        <textarea id="relFolderCaptionOnly" rows="3" maxlength="280">${esc(s.folderCaption || "")}</textarea></div>
+      <p class="field-error" id="relModalError" hidden></p>`, `
+      <button type="button" class="btn" data-rel="close-modal">Cancel</button>
+      <button type="button" class="btn btn--primary" data-rel="save-folder-caption">Save caption</button>`);
+  }
+
+  async function saveFolderCaption() {
+    const s = studyState.studies.find(x => x.id === R.modal.id);
+    if (!s) return;
+    try { await setSetFolder(s.id, s.relatedDropId, document.getElementById("relFolderCaptionOnly").value); }
+    catch (e) { modalError(e.message || "Could not save caption."); return; }
+    closeRelModal();
+    await renderWorkspace();
   }
 
   async function detachNote(id) {
@@ -495,6 +536,7 @@
     const s = studyState.studies.find(x => x.id === id);
     if (!s) return;
     s.status = s.status === "published" ? "draft" : "published";
+    if (s.status === "published") s.publishedAt = new Date().toISOString();
     await D().upsertStudy(s);
     await logEvent(s.status === "published" ? "set_published" : "set_unpublished", { title: s.title });
     await renderWorkspace();
@@ -694,11 +736,13 @@
         </div>
       </div>`).join("");
 
+    const folderOptions = [...new Map([...(R.indexReleases || []), ...(R.data?.publicList || []), ...(R.data?.release ? [R.data.release] : [])].map(f => [f.id, f])).values()];
+    if (s.relatedDropId && !folderOptions.some(f => f.id === s.relatedDropId)) folderOptions.push({ id: s.relatedDropId, title: "Current folder" });
     const indexFields = m.index ? `
           <div class="field field--full"><label for="relSetPost">Instagram post link</label>
             <input id="relSetPost" type="url" inputmode="url" value="${esc(s.sourceUrl || "")}" placeholder="https://www.instagram.com/p/…" autocomplete="off" /></div>
           <div class="field field--full"><label for="relSetFolder">Folder</label>
-            <select id="relSetFolder"><option value="">None, stands on its own</option>${(R.indexReleases || []).map(r =>
+            <select id="relSetFolder"><option value="">None, stands on its own</option>${folderOptions.map(r =>
               `<option value="${esc(r.id)}"${s.relatedDropId === r.id ? " selected" : ""}>${esc(releaseLabel(r))} — ${esc(r.title || "Untitled")}</option>`).join("")}</select></div>` : "";
 
     openModalHTML(m.index ? (s.id ? "Edit index entry" : "New index entry") : (s.id ? "Edit index set" : "New index set"), `
@@ -707,6 +751,8 @@
           <div class="field field--full"><label for="relSetTitle">${m.index ? "Brand or title" : "Title"}</label>
             <input id="relSetTitle" type="text" value="${esc(s.title)}" /></div>
           ${indexFields}
+          <div class="field field--full"><label for="relSetFolderCaption">Folder caption (only appears in the folder journal)</label>
+            <textarea id="relSetFolderCaption" rows="2" maxlength="280" placeholder="Optional short observation">${esc(s.folderCaption || "")}</textarea></div>
           ${m.index ? "" : `<div class="field field--full"><label for="relSetFraming">Framing (one sentence)</label>
             <textarea id="relSetFraming" rows="2">${esc(s.framing)}</textarea></div>`}
           ${m.index ? `<div class="field field--full"><label for="relSetInsights">Tracy insights</label>
@@ -737,6 +783,7 @@
     const t = val("relSetTitle"); if (t !== null) s.title = t;
     const f = val("relSetFraming"); if (f !== null) s.framing = f;
     const st = val("relSetStatus"); if (st !== null) s.status = st;
+    const fc = val("relSetFolderCaption"); if (fc !== null) s.folderCaption = fc;
     if (m.index) {
       const kind = val("relSetKind"); if (kind !== null) s.kind = kind;
       const ig = val("relSetInstagram"); if (ig !== null) s.instagram = ig;
@@ -822,6 +869,12 @@
     } else {
       s.relatedDropId = R.data.release.id;
     }
+    const previous = studyState.studies.find(x => x.id === s.id);
+    if (s.relatedDropId) {
+      if (!previous || previous.relatedDropId !== s.relatedDropId) s.folderAddedAt = new Date().toISOString();
+      s.folderCaption = String(s.folderCaption || "").trim().slice(0, 280);
+    } else { delete s.folderAddedAt; delete s.folderCaption; }
+    if (s.status === "published" && (!previous || previous.status !== "published")) s.publishedAt = new Date().toISOString();
     if (s.releaseOrder === undefined) s.releaseOrder = R.data ? R.data.studies.length : 0;
     if (!s.coverImage && s.images.length) s.coverImage = s.images[0];
     s.captions = (s.captions || []).slice(0, s.images.length);
@@ -867,6 +920,7 @@
       return `
         <div class="rel-row">
           <label class="rel-pick"><input type="checkbox" data-rel="index-pick" data-id="${esc(s.id)}" aria-label="Select ${esc(s.title || "this entry")}"${R.indexSel.has(s.id) ? " checked" : ""} /></label>
+          ${s.coverImage || (s.images || [])[0] ? `<img class="rel-index-thumb" src="${esc(s.coverImage || s.images[0])}" alt="" loading="lazy">` : ""}
           <div class="rel-row__main">
             <p class="rel-row__title">${esc(s.title || "Untitled")}</p>
             <p class="rel-row__meta">
@@ -878,6 +932,7 @@
             </p>
             ${link ? `<p class="rel-row__meta">${esc(link)}</p>` : ""}
             ${s.sourceUrl ? `<p class="rel-row__meta"><a href="${esc(s.sourceUrl)}" target="_blank" rel="noopener">Instagram post ↗</a></p>` : ""}
+            <label class="rel-index-caption">Folder caption (optional)<input maxlength="280" data-folder-caption="${esc(s.id)}" value="${esc(s.folderCaption || "")}" placeholder="Short observation" /></label>
           </div>
           <div class="rel-actions">
             ${link && live ? `<button type="button" class="btn" data-rel="index-copy" data-id="${esc(s.id)}">Copy link</button>` : ""}
@@ -1004,8 +1059,7 @@
     try {
       for (const s of picked) {
         if (apply) { apply.disabled = true; apply.textContent = `Saving ${done + 1} of ${picked.length}…`; }
-        s.relatedDropId = folder;
-        await D().upsertStudy(s);
+        await setSetFolder(s.id, folder, folderCaptionFor(adminMain, s.id));
         done++;
       }
     } catch (err) {
@@ -1024,6 +1078,7 @@
     if (!s) return;
     if (s.status !== "published" && !(s.images || []).length) { alert("Add at least one image before publishing."); return; }
     s.status = s.status === "published" ? "draft" : "published";
+    if (s.status === "published") s.publishedAt = new Date().toISOString();
     await D().upsertStudy(s);
     await renderIndex();
   }
@@ -1304,7 +1359,7 @@
         if (kind === "set") {
           const s = studyState.studies.find(x => x.id === id);
           if (s && s.releaseOrder === undefined) s.releaseOrder = R.data.studies.length + done;
-          await setSetFolder(id, R.data.release.id);
+          await setSetFolder(id, R.data.release.id, folderCaptionFor(modalContent, id));
           await logEvent("set_attached", { id });
         } else {
           await setNoteFolder(id, R.data.release.id);
@@ -1333,6 +1388,7 @@
           <p class="rel-row__title">${esc(s.title || "Untitled")}</p>
           <p class="rel-row__meta">${chip(s.status === "published" ? "Published" : "Draft", s.status === "published")}
             ${(s.images || []).length} images · ${s.relatedDropId ? "In another release — attaching moves it" : "Standalone"}</p>
+          <label class="rel-picker-caption">Folder caption (optional)<input maxlength="280" data-folder-caption="${esc(s.id)}" placeholder="Short observation" /></label>
         </div>
         <button type="button" class="btn" data-rel="attach-set" data-id="${esc(s.id)}">Attach</button>
       </div>`).join("") || `<p class="rel-note">No other index sets. Create a new one instead.</p>`;
@@ -1350,7 +1406,7 @@
   async function attachSet(id) {
     const s = studyState.studies.find(x => x.id === id);
     if (s && s.releaseOrder === undefined) s.releaseOrder = R.data.studies.length;
-    await setSetFolder(id, R.data.release.id);
+    await setSetFolder(id, R.data.release.id, folderCaptionFor(modalContent, id));
     await logEvent("set_attached", { id });
     closeRelModal();
     await renderWorkspace();
@@ -1870,7 +1926,7 @@
 
   async function cancelDrop() {
     const r = R.data.release;
-    if (!confirm("Cancel the scheduled drop? Products stay private until you schedule another time.")) return;
+    if (!confirm("Cancel the scheduled drop? Purchase availability remains closed; eligible previews stay in the public journal.")) return;
     try {
       await A().updateRelease(r.id, { publish_at: null, drop_timezone: null });
       await logEvent("drop_cancelled", { was: r.publish_at });
@@ -1920,6 +1976,7 @@
         ((b.id === p.hero_image_id) - (a.id === p.hero_image_id)) || (a.position - b.position));
       const sup = pr.suppliers || {};
       return {
+        placement_id: p.id, added_at: p.created_at, position: p.position,
         title: p.editorial_title || pr.title,
         brand: pr.brand,
         price_cents: pr.price_cents,
@@ -1950,9 +2007,10 @@
         notes: d.notes,
         studies: d.studies,
         updates: d.updates,
-        products: previewProducts(d.placements)
+        products: previewProducts(d.placements),
+        productPreviews: previewProducts(d.placements)
       };
-      window.PodaFolders.renderFolder(mount, folder, content, { preview: true });
+      window.PodaFolders.renderEditorialPreview(mount, folder, content);
       return;
     }
 
@@ -1963,7 +2021,7 @@
         return;
       }
       const content = await A().getPublicFolderContent(r.id);
-      window.PodaFolders.renderFolder(mount, folder, content, {});
+      window.PodaFolders.renderEditorialPreview(mount, folder, content);
     } catch (e) {
       mount.innerHTML = `<p class="rel-note">Could not load the public view: ${esc(e.message || e)}</p>`;
     }
@@ -2195,6 +2253,8 @@
         case "index-delete": await indexDelete(id); break;
         case "index-copy": await indexCopy(id); break;
         case "edit-set": openSetModal(id); break;
+        case "folder-caption": openFolderCaption(id); break;
+        case "save-folder-caption": await saveFolderCaption(); break;
         case "pick-set": openSetPicker(); break;
         case "attach-set": await attachSet(id); break;
         case "pick-check": pickClick(el, e); break;

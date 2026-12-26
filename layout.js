@@ -68,7 +68,7 @@
   }
 
   function linkHTML(item, active) {
-    const isActive = item.href.split("?")[0] === active;
+    const isActive = item.href.split("?")[0] === active && !(item.label === "Shop" && document.body.dataset.landing === "building");
     const seller = item.seller ? " data-seller-link" : "";
     return `<a href="${item.href}"${isActive ? ' class="is-active" aria-current="page"' : ""}${seller}>${item.label}</a>`;
   }

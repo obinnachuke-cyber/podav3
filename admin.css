@@ -2993,3 +2993,112 @@ body.admin-body { overflow-x: clip; }
 .sub-add .btn { height: 36px; min-height: 0; }
 .sub-add__msg { flex: 1 0 100%; font-family: var(--font); font-size: 11px; color: var(--text-dim); }
 .sub-add__msg:empty { display: none; }
+
+
+/* poda operations desk — scoped to the actual admin, not the seller portal.
+   Quiet navy, white and cobalt; same labels as the editorial journal. */
+html:has(body.poda-admin) { background: #181e41; color-scheme: dark; }
+body.poda-admin {
+  color-scheme: dark;
+  --bg: #181e41;
+  --bg-box: #20264c;
+  --bg-box-hover: #2b335e;
+  --text: #f5f4ef;
+  --text-dim: #d1d5eb;
+  --text-faint: #a1a8cf;
+  --border: rgba(255,255,255,.17);
+  --border-light: rgba(255,255,255,.32);
+  --line: rgba(255,255,255,.2);
+  --image-bg: #272e55;
+  --warm-grey: #252d54;
+  --grey-2: #2e365e;
+  --accent-ink: #9eafff;
+  --purple: #8f9bd6;
+  --purple-2: #a5b4ff;
+  --purple-deep: #303b70;
+  --danger: #ff9a8b;
+  --signal: #e6c070;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+.poda-admin .site-header--admin { background: #fff; color-scheme: light; }
+.poda-admin .site-header--admin .admin-newitem {
+  background: none; color: #244cff; border: 1px solid #dbe1f5; min-height: 29px;
+  padding: 0 10px; margin-left: 4px; font-size: 9px; letter-spacing: .06em;
+}
+.poda-admin .site-header--admin .admin-newitem:hover { color: #fff; background: #244cff; border-color: #244cff; }
+.poda-admin .site-header--admin .admin-public-link { color: #244cff; }
+.poda-admin .admin-shell { width: min(1190px, 100%); padding-block: 22px 48px; gap: 19px; }
+.poda-admin .admin-sidebar { min-width: 0; }
+.poda-admin .admin-nav { border: 0; border-bottom: 1px solid var(--border); background: transparent; }
+.poda-admin .admin-nav__link {
+  font-family: var(--font); border-right: 0; min-height: 38px; padding: 0 14px;
+  color: var(--text-faint); letter-spacing: .075em; font-weight: 700; font-size: 10px;
+}
+.poda-admin .admin-nav__link.active { color: #fff; border-bottom-color: #6d84ff; background: var(--bg-box); }
+.poda-admin .admin-nav__link:hover { color: #fff; }
+.poda-admin .admin-nav--sub { margin: -5px 0 0; }
+.poda-admin .section-bar { margin-bottom: 14px; border-color: var(--border); }
+.poda-admin .section-bar__title, .poda-admin .rel-head__title, .poda-admin .pb-title {
+  font-family: var(--font); font-size: clamp(15px, 2vw, 20px); font-weight: 700; letter-spacing: .025em;
+}
+.poda-admin .section-bar__label { color: var(--text-faint); letter-spacing: .13em; }
+.poda-admin .rel-tabs { margin-bottom: 22px; }
+.poda-admin .rel-tab { min-height: 36px; padding-inline: 12px; font-size: 10px; }
+.poda-admin .rel-tab.active { color: #fff; border-bottom-color: #6d84ff; }
+.poda-admin .rel-block { margin-bottom: 32px; }
+.poda-admin .rel-row { border-color: var(--border); padding: 12px 0; gap: 10px; }
+.poda-admin .rel-row__title { color: var(--text); font-size: 13px; }
+.poda-admin .rel-row__meta, .poda-admin .rel-note { color: var(--text-dim); }
+.poda-admin .rel-badge { padding: 1px 5px; border-radius: 2px; font-size: 9px; letter-spacing: .06em; }
+.poda-admin .rel-badge--on { background: #fff; color: #244cff; border-color: #fff; }
+.poda-admin .rel-badge--warn { color: var(--signal); border-color: var(--signal); }
+.poda-admin .rel-index-thumb { width: 60px; height: 75px; object-fit: cover; flex: 0 0 auto; border: 1px solid var(--border-light); }
+.poda-admin .rel-folder-caption { margin: 7px 0 0; color: var(--text); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.poda-admin .rel-picker-caption, .poda-admin .rel-index-caption { display: grid; gap: 3px; margin-top: 8px; font-size: 10px; color: var(--text-dim); }
+.poda-admin .rel-index-caption { display: none; }
+.poda-admin .rel-row:has([data-rel="index-pick"]:checked) .rel-index-caption { display: grid; }
+.poda-admin .rel-picker-caption input, .poda-admin .rel-index-caption input { width: 100%; min-height: 34px; padding: 5px 8px; background: var(--bg); border: 1px solid var(--border-light); color: var(--text); font: 14px var(--font); }
+.poda-admin .rel-actions { gap: 5px; }
+.poda-admin .btn, .poda-admin .admin-main .admin-newitem, .poda-admin .modal-panel .admin-newitem {
+  font-family: var(--font); font-size: 10px; letter-spacing: .06em; min-height: 34px;
+  padding: 0 10px; border-radius: 2px;
+}
+.poda-admin .btn--primary, .poda-admin .admin-main .admin-newitem { background: #244cff; border-color: #6d84ff; color: #fff; }
+.poda-admin .btn--primary:hover, .poda-admin .admin-main .admin-newitem:hover { background: #536fff; color: #fff; }
+.poda-admin .btn--danger { color: var(--danger); }
+.poda-admin .field input, .poda-admin .field select, .poda-admin .field textarea, .poda-admin .idx-bulk select {
+  font-family: var(--font); background: var(--bg); color: var(--text); border-color: var(--border);
+}
+.poda-admin .field input:focus, .poda-admin .field select:focus, .poda-admin .field textarea:focus { border-color: #9eafff; }
+.poda-admin select { background: var(--bg); color: var(--text); }
+.poda-admin .form-card, .poda-admin .qa, .poda-admin .idx-bulk, .poda-admin .rel-preview { background: var(--bg-box); border-color: var(--border); }
+.poda-admin .rel-preview { background: var(--bg); padding: 14px; }
+.poda-admin .rel-preview .ff-ground { margin: 0; }
+.poda-admin .rel-preview .ff-filters { position: static; }
+.poda-admin .rel-preview .ed-day { grid-template-columns: minmax(0,1fr); gap: 10px; }
+.poda-admin .login-card { border: 1px solid var(--border-light); border-top: 4px solid #244cff; background: var(--bg-box); }
+.poda-admin .login-title { font-family: var(--font-sans); font-weight: 800; font-style: italic; color: #a5b4ff; }
+.poda-admin .modal-panel { border-top: 2px solid #244cff; }
+.poda-admin .admin-table thead th { background: var(--bg-box); }
+.poda-admin .admin-table tbody td { border-bottom-style: solid; }
+.poda-admin .dash-card-box, .poda-admin .dash-tile, .poda-admin .dash-funnel, .poda-admin .dash-sidelist, .poda-admin .dash-panel, .poda-admin .dash-card, .poda-admin .dash-drawer { background: var(--bg-box); color: var(--text); }
+.poda-admin .dash-toolbar input, .poda-admin .dash-toolbar select, .poda-admin .dash-form input, .poda-admin .dash-form select { background: var(--bg); color: var(--text); }
+.poda-admin .dash-bar { background: var(--bg-box-hover); }
+.poda-admin .dash-link:hover, .poda-admin .pb-link:hover, .poda-admin .invite-link__status--ok { color: var(--accent-ink); }
+.poda-admin .pcard__chips .badge:not(.badge--accepted) { background: #fff; color: #242a4e; }
+.poda-admin .pb-badge--in { color: #181e41; background: #fff; }
+.poda-admin .pb-badge--hold { color: #a84b3f; }
+.poda-admin .fin-pay__warn { color: #754909; }
+.poda-admin .ed-tag:not(.ed-tag--new):not(.ed-tag--researching):not(.ed-tag--ready) { color: #33374c; }
+.poda-admin .note-studio__measure .pe-content { padding: clamp(12px, 3vw, 25px); border: 1px solid var(--border); background: var(--bg-box); }
+.poda-admin button:focus-visible, .poda-admin a:focus-visible, .poda-admin input:focus-visible, .poda-admin textarea:focus-visible, .poda-admin select:focus-visible { outline: 2px solid #9eafff; outline-offset: 2px; }
+@media (max-width: 760px) {
+  .poda-admin .admin-shell { padding-block: 13px 36px; gap: 13px; }
+  .poda-admin .admin-nav__link { padding-inline: 10px; }
+  .poda-admin .rel-row__main { flex-basis: 150px; }
+  .poda-admin .rel-actions { flex-wrap: wrap; }
+  .poda-admin .rel-index-thumb { width: 47px; height: 59px; }
+  .poda-admin .rel-preview { padding: 8px; }
+}

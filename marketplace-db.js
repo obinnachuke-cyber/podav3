@@ -722,9 +722,18 @@
     return data || [];
   }
 
+  async function getFolderProductPreviews(editId) {
+    try {
+      const res = await fetch("/api/folder-product-previews?folder=" + encodeURIComponent(editId), { cache: "no-store", credentials: "omit" });
+      if (!res.ok) return null; // existing live product view remains a fallback
+      const body = await res.json();
+      return Array.isArray(body.products) ? body.products : null;
+    } catch (_) { return null; }
+  }
+
   async function getPublicFolderContent(editId) {
     const c = client();
-    const [notes, studies, updates, products] = await Promise.all([
+    const [viewNotes, viewStudies, updates, products, productPreviews] = await Promise.all([
       settled("notes", c.from("public_folder_notes").select("note_id, data").eq("edit_id", editId)),
       settled("studies", c.from("public_folder_studies").select("study_id, data").eq("edit_id", editId)),
       settled("updates", c.from("folder_updates")
@@ -732,16 +741,26 @@
         .eq("edit_id", editId).eq("published", true)
         .order("position", { ascending: true })),
       settled("products", c.from("public_products").select("*").eq("edit_id", editId)
-        .order("position", { ascending: true }))
+        .order("position", { ascending: true })),
+      getFolderProductPreviews(editId)
+    ]);
+    // Recover when a deployed version of the folder view returns no rows.
+    // Still use published rows explicitly attached to this exact folder.
+    const [notes, studies] = await Promise.all([
+      viewNotes.length ? viewNotes : settled("attached notes", c.from("notes").select("id, data")
+        .eq("data->>folderId", editId).eq("data->>status", "published")),
+      viewStudies.length ? viewStudies : settled("attached studies", c.from("studies").select("id, data")
+        .eq("data->>relatedDropId", editId).eq("data->>status", "published"))
     ]);
     return {
-      notes: notes.map(r => ({ ...r.data, id: r.data && r.data.id ? r.data.id : r.note_id })),
-      // Lookbook sets keep the order the admin gave them (data.releaseOrder).
-      studies: studies
-        .map(r => ({ ...r.data, id: r.data && r.data.id ? r.data.id : r.study_id }))
+      notes: notes.filter(r => r.data && r.data.status === "published" && r.data.folderId === editId)
+        .map(r => ({ ...r.data, id: r.data.id || r.note_id || r.id })),
+      studies: studies.filter(r => r.data && r.data.status === "published" && r.data.relatedDropId === editId)
+        .map(r => ({ ...r.data, id: r.data.id || r.study_id || r.id }))
         .sort((a, b) => (a.releaseOrder ?? 999) - (b.releaseOrder ?? 999)),
       updates,
-      products
+      products,
+      productPreviews
     };
   }
 

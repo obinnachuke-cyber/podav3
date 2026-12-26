@@ -1402,6 +1402,8 @@ function bindMainEvents() {
 
     const attachStudyBtn = event.target.closest("[data-attach-study]");
     if (attachStudyBtn) { attachStudyToCurrentEdit(attachStudyBtn.dataset.attachStudy); return; }
+    const saveFolderCaptionBtn = event.target.closest("[data-edit-folder-caption]");
+    if (saveFolderCaptionBtn) { saveLegacyFolderCaption(saveFolderCaptionBtn.dataset.editFolderCaption); return; }
 
     const detachStudyBtn = event.target.closest("[data-detach-study]");
     if (detachStudyBtn) { detachStudyFromEdit(detachStudyBtn.dataset.detachStudy); return; }
@@ -4301,8 +4303,8 @@ async function renderEditBuilder(editId) {
       <div class="form-card" style="margin-bottom:8px;">
         <p style="margin:0 0 6px;" class="cell-strong">${escapeHTML(s.title || "Untitled")}</p>
         ${attached
-          ? `<button type="button" class="btn" data-detach-study="${escapeHTML(s.id)}">Detach</button>`
-          : `<button type="button" class="btn" data-attach-study="${escapeHTML(s.id)}">Attach to this folder</button>`}
+          ? `<label class="rel-picker-caption">Folder caption<input maxlength="280" data-legacy-folder-caption="${escapeHTML(s.id)}" value="${escapeHTML(s.folderCaption || "")}" /></label><button type="button" class="btn" data-edit-folder-caption="${escapeHTML(s.id)}">Save caption</button> <button type="button" class="btn" data-detach-study="${escapeHTML(s.id)}">Detach</button>`
+          : `<label class="rel-picker-caption">Folder caption (optional)<input maxlength="280" data-legacy-folder-caption="${escapeHTML(s.id)}" placeholder="Short observation" /></label><button type="button" class="btn" data-attach-study="${escapeHTML(s.id)}">Attach to this folder</button>`}
       </div>
     `;
   }).join("") || `<p class="admin-empty">No visual studies yet.</p>`;
@@ -4317,8 +4319,8 @@ async function renderEditBuilder(editId) {
     </div>
     <p style="font-size:12px;color:var(--text-dim);margin:0 0 20px;">
       'draft' keeps the folder private. 'scheduled' opens it on the public site so it can fill up over the
-      two weeks (notes, imagery and published updates appear as you add them). 'live' is the drop — it reveals
-      the product grid. 'archived' keeps a finished folder browsable.
+      folder journal (notes, imagery, updates and eligible product previews appear as you add them). 'live' opens
+      the actual Shop. 'archived' keeps a finished folder browsable.
     </p>
 
     <form class="form-card" id="editDetailsForm" novalidate style="margin-bottom:28px;">
@@ -4441,6 +4443,7 @@ async function removeFolderUpdate(id) {
 async function attachNoteToCurrentEdit(noteId) {
   const note = noteState.notes.find(n => n.id === noteId);
   if (!note) return;
+  if (note.folderId !== currentEditId) note.folderAddedAt = new Date().toISOString();
   note.folderId = currentEditId;
   try { await window.PodaDB.upsertNote(note); } catch (e) { alert("Could not attach that note."); }
   renderEditBuilder(currentEditId);
@@ -4450,6 +4453,7 @@ async function detachNoteFromEdit(noteId) {
   const note = noteState.notes.find(n => n.id === noteId);
   if (!note) return;
   note.folderId = "";
+  delete note.folderAddedAt;
   try { await window.PodaDB.upsertNote(note); } catch (e) { alert("Could not detach that note."); }
   renderEditBuilder(currentEditId);
 }
@@ -4457,8 +4461,24 @@ async function detachNoteFromEdit(noteId) {
 async function attachStudyToCurrentEdit(studyId) {
   const study = studyState.studies.find(s => s.id === studyId);
   if (!study) return;
+  if (study.relatedDropId !== currentEditId) study.folderAddedAt = new Date().toISOString();
   study.relatedDropId = currentEditId;
+  study.folderCaption = legacyFolderCaptionValue(studyId);
   try { await window.PodaDB.upsertStudy(study); } catch (e) { alert("Could not attach that study."); }
+  renderEditBuilder(currentEditId);
+}
+
+function legacyFolderCaptionValue(id) {
+  const el = [...adminMain.querySelectorAll("[data-legacy-folder-caption]")].find(el => el.dataset.legacyFolderCaption === id);
+  return el ? el.value.trim().slice(0, 280) : "";
+}
+
+async function saveLegacyFolderCaption(id) {
+  const s = studyState.studies.find(x => x.id === id && x.relatedDropId === currentEditId);
+  if (!s) return;
+  const next = { ...s, folderCaption: legacyFolderCaptionValue(id) };
+  try { await window.PodaDB.upsertStudy(next); Object.assign(s, next); }
+  catch (e) { alert(e.message || "Could not save caption."); return; }
   renderEditBuilder(currentEditId);
 }
 
@@ -4466,6 +4486,8 @@ async function detachStudyFromEdit(studyId) {
   const study = studyState.studies.find(s => s.id === studyId);
   if (!study) return;
   study.relatedDropId = "";
+  delete study.folderCaption;
+  delete study.folderAddedAt;
   try { await window.PodaDB.upsertStudy(study); } catch (e) { alert("Could not detach that study."); }
   renderEditBuilder(currentEditId);
 }

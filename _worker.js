@@ -3144,6 +3144,51 @@ async function handleReferralVisit(request, env) {
   }
 }
 
+// Editorial shop-window previews. A product placement is a public teaser only
+// when its folder is already public and the piece is accepted, visible and
+// available. The full product view and checkout retain their original drop gate.
+async function handleFolderProductPreviews(request, env, url) {
+  if (request.method !== "GET") return json(405, { error: "Method not allowed." });
+  const id = url.searchParams.get("folder") || "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return json(400, { error: "Invalid folder." });
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY || !env.SUPABASE_SERVICE_ROLE_KEY) return json(503, { error: "Previews unavailable." });
+  try {
+    // Confirm public visibility with the anonymous reader, never the admin token.
+    const folders = await supabaseSelect(env, env.SUPABASE_ANON_KEY, "public_releases",
+      new URLSearchParams({ select: "id,status", id: "eq." + id, limit: "1" }).toString());
+    if (!Array.isArray(folders) || !folders.some(f => f.id === id && ["scheduled", "live", "archived"].includes(f.status))) {
+      return json(404, { error: "Folder not found." });
+    }
+    const q = new URLSearchParams({
+      select: "id,position,created_at,editorial_title,hero_image_id,edits!inner(status),products!inner(title,brand,state,is_available,is_hidden,product_images(id,path,position))",
+      edit_id: "eq." + id,
+      "edits.status": "in.(scheduled,live,archived)",
+      "products.state": "eq.accepted", "products.is_available": "eq.true", "products.is_hidden": "eq.false",
+      order: "created_at.desc,id.asc", limit: "500"
+    });
+    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/edit_placements?${q}`, { headers: serviceHeaders(env) });
+    if (!res.ok) return json(503, { error: "Previews unavailable." });
+    const rows = await res.json();
+    const previews = (Array.isArray(rows) ? rows : []).flatMap(p => {
+      const product = Array.isArray(p.products) ? p.products[0] : p.products;
+      const edit = Array.isArray(p.edits) ? p.edits[0] : p.edits;
+      if (!edit || !["scheduled", "live", "archived"].includes(edit.status)) return [];
+      if (!product || product.state !== "accepted" || product.is_available !== true || product.is_hidden !== false) return [];
+      const images = (product.product_images || []).slice().sort((a, b) =>
+        Number(b.id === p.hero_image_id) - Number(a.id === p.hero_image_id) || (a.position || 0) - (b.position || 0));
+      const image = images.find(i => typeof i.path === "string" && i.path);
+      // Return only public-facing photo/title and the placement time. No price,
+      // inventory, seller details, payment IDs, descriptions or private rows.
+      return [{ placement_id: p.id, position: p.position, added_at: p.created_at,
+        title: p.editorial_title || product.title || "Untitled", brand: product.brand || "",
+        image_paths: image ? [image.path] : [] }];
+    });
+    return new Response(JSON.stringify({ products: previews }), {
+      headers: { "content-type": "application/json", "cache-control": "no-store" }
+    });
+  } catch (_) { return json(503, { error: "Previews unavailable." }); }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runDueReminders(env));
@@ -3171,6 +3216,7 @@ export default {
 
     if (url.pathname === "/api/ig-fetch") return handleIgFetch(request, env);
     if (url.pathname === "/api/notes-send") return handleNotesSend(request, env);
+    if (url.pathname === "/api/folder-product-previews") return handleFolderProductPreviews(request, env, url);
     if (url.pathname === "/api/release-send") return handleReleaseSend(request, env);
     if (url.pathname === "/api/release-reminders") return handleReleaseReminders(request, env);
     if (url.pathname === "/api/unsubscribe") return handleUnsubscribe(request, env);
