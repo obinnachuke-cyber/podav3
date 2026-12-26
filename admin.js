@@ -3026,9 +3026,9 @@ function openIndexFolderModal(folderId) {
     document.getElementById("indexFolderPick").innerHTML = entries
       .filter(e => !needle || `${e.slug} ${e.instagram || ""} ${e.framing || ""}`.toLowerCase().includes(needle))
       .slice(0, 80).map(e => `
-        <button type="button" data-pick="${escapeHTML(e.slug)}" style="display:flex;gap:8px;width:100%;padding:6px 8px;border:0;border-bottom:1px solid #ddd;background:${chosen.has(e.id) ? "#e8ecff" : "#fff"};text-align:left;cursor:pointer">
-          <b>${chosen.has(e.id) ? "✓ " : ""}@${escapeHTML(e.instagram || e.slug)}</b><span>${escapeHTML(e.framing || "")}</span><small style="margin-left:auto">${escapeHTML(e.date || "")}</small>
-        </button>`).join("") || `<p style="padding:8px">Nothing matches.</p>`;
+        <button type="button" data-pick="${escapeHTML(e.slug)}" style="display:flex;gap:8px;width:100%;padding:8px 10px;border:0;border-bottom:1px solid #ddd;background:${chosen.has(e.id) ? "#e8ecff" : "#fff"};color:#15151A;font:inherit;font-size:13px;text-align:left;cursor:pointer;align-items:baseline">
+          <b style="color:#15151A;white-space:nowrap">${chosen.has(e.id) ? "✓ " : ""}@${escapeHTML(e.instagram || e.slug)}</b><span style="color:#4A4A47">${escapeHTML(e.framing || "")}</span><small style="margin-left:auto;color:#6b6b73;white-space:nowrap">${escapeHTML(e.date || "")}</small>
+        </button>`).join("") || `<p style="padding:8px;color:#15151A;background:#fff;margin:0">Nothing matches.</p>`;
   };
   area.addEventListener("input", () => { refreshMatch(); drawPicker(); });
   document.getElementById("indexFolderFind").addEventListener("input", drawPicker);
