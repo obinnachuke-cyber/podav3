@@ -223,7 +223,9 @@
   /* ============================================================
      Visual Studies — the Lookbook layer, stored as JSON.
      ============================================================ */
-  async function getStudies() {
+  // Every row of the studies table. Index entries and Index folders share it:
+  // a folder is a row whose data.kind is "folder" (see INDEX_FOLDERS.md).
+  async function getStudyRows() {
     if (!client) return [];
     const { data, error } = await client
       .from(STUDIES_TABLE)
@@ -231,6 +233,17 @@
       .order("created_at", { ascending: false });
     if (error) { console.error("Failed to load studies:", error.message); return []; }
     return (data || []).map(row => row.data).filter(Boolean);
+  }
+
+  // Entries and studies only: folders are left out so every existing page that
+  // lists studies keeps working unchanged.
+  async function getStudies() {
+    return (await getStudyRows()).filter(s => s.kind !== "folder");
+  }
+
+  // Index folders only.
+  async function getIndexFolders() {
+    return (await getStudyRows()).filter(s => s.kind === "folder");
   }
 
   async function upsertStudy(study) {
@@ -526,6 +539,8 @@
     upsertDrop,
     deleteDrop,
     getStudies,
+    getStudyRows,
+    getIndexFolders,
     upsertStudy,
     deleteStudy,
     subscribe,

@@ -2050,7 +2050,7 @@ async function findIndexEntry(env, key) {
     if (!res.ok) return null;
     const rows = await res.json();
     const row = Array.isArray(rows) ? rows[0] : null;
-    if (!row || !row.data || row.data.status !== "published") return null;
+    if (!row || !row.data || row.data.status !== "published" || row.data.kind === "folder") return null;   // folders have no page of their own
     return row.data;
   } catch (e) {
     return null;

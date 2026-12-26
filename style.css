@@ -5085,3 +5085,57 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
    minimum size on links, which pushed the caption far below it. */
 .ed-index__name, .ed-index__links .ed-link { min-height: 0; }
 .ed-index__info { margin: 6px 0 0; }
+
+/* —— Index folders: scattered among the entries, open as a window —— */
+.idx-folder {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  /* --dx, --dy, --rot come from the folder id, so the scatter is stable */
+  transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--rot, 0deg));
+  transition: transform .25s ease;
+}
+.idx-folder:hover, .idx-folder:focus-visible { transform: translate(var(--dx, 0), calc(var(--dy, 0px) - 6px)) rotate(0deg); outline: none; }
+.idx-folder__art { position: relative; display: block; aspect-ratio: 4 / 5; }
+.idx-folder__back, .idx-folder__front { position: absolute; left: 6%; right: 6%; border-radius: 4px; }
+/* the back panel carries the tab */
+.idx-folder__back { top: 24%; bottom: 14%; background: #2640ea; }
+.idx-folder__back::before { content: ""; position: absolute; left: 0; top: -9%; width: 38%; height: 12%; background: #2640ea; border-radius: 4px 4px 0 0; }
+.idx-folder__front { top: 33%; bottom: 14%; background: linear-gradient(#4a63ff, #3350f5); box-shadow: 0 -1px 0 rgba(255,255,255,.25) inset, 0 8px 18px rgba(0,0,0,.35); }
+/* three covers peek out of the top, like papers in a folder */
+.idx-folder__peek { position: absolute; z-index: 1; width: 52%; aspect-ratio: 4 / 5; object-fit: cover; bottom: 56%; background: #fff; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.idx-folder__peek--0 { left: 14%; transform: rotate(-6deg); }
+.idx-folder__peek--1 { left: 30%; transform: rotate(2deg); bottom: 58%; }
+.idx-folder__peek--2 { right: 12%; transform: rotate(8deg); }
+.idx-folder__back { z-index: 0; }
+.idx-folder__front { z-index: 2; }
+.idx-folder__name { display: block; margin-top: 8px; font-family: var(--font); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.idx-folder__count { display: block; margin-top: 2px; font-family: var(--font); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #aabaff; }
+
+.idx-win-root { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 4vh 4vw; background: rgba(10, 13, 35, .72); }
+.idx-win { width: min(1000px, 100%); max-height: 90vh; display: flex; flex-direction: column; background: #181e41; border: 1px solid #fff; color: #fff; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+.idx-win__bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #fff; color: #15151a; border-bottom: 1px solid #15151a; }
+.idx-win__title { font-family: var(--font); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.idx-win__count { margin-right: auto; font-family: var(--font); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #6b6b76; }
+.idx-win__close { width: 30px; height: 30px; border: 1px solid #15151a; background: #fff; color: #15151a; cursor: pointer; font-size: 12px; }
+.idx-win__close:hover, .idx-win__close:focus-visible { background: #15151a; color: #fff; outline: none; }
+.idx-win__note { margin: 0; padding: 14px 18px 0; font-family: var(--font); font-size: 12px; line-height: 1.5; letter-spacing: .04em; color: #d5d9e8; }
+.idx-win__body { padding: 18px; overflow-y: auto; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start; }
+.idx-win .study-card__title { color: #fff; }
+.idx-win .study-card__framing { color: #d5d9e8; }
+.idx-win .study-card__image { border-color: #fff; }
+@media (max-width: 700px) {
+  .idx-win-root { padding: 0; align-items: end; }
+  .idx-win { max-height: 92vh; border-left: 0; border-right: 0; }
+  .idx-win__body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  /* less scatter on a narrow grid, so a folder never crowds the tile below it */
+  .idx-folder { transform: translate(calc(var(--dx, 0px) * .3), calc(var(--dy, 0px) * .25)) rotate(calc(var(--rot, 0deg) * .5)); }
+}

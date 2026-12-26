@@ -1334,6 +1334,7 @@ function bindMainEvents() {
     if (event.target.closest("[data-new-note]")) { openNoteModal(null); return; }
     if (event.target.closest("[data-new-drop]")) { openDropModal(null); return; }
     if (event.target.closest("[data-new-study]")) { openStudyModal(null); return; }
+    if (event.target.closest("[data-new-index-folder]")) { openIndexFolderModal(null); return; }
     if (event.target.closest("[data-new-supplier]")) { openSupplierModal(null); return; }
     if (event.target.closest("[data-new-edit]")) { createNewEdit(); return; }
     if (event.target.closest("[data-back-to-edits]")) { renderEdits(); return; }
@@ -1356,6 +1357,9 @@ function bindMainEvents() {
 
     const dropRow = event.target.closest("[data-drop-edit]");
     if (dropRow) { openDropModal(dropRow.dataset.dropEdit); return; }
+
+    const indexFolderRow = event.target.closest("[data-index-folder-edit]");
+    if (indexFolderRow) { openIndexFolderModal(indexFolderRow.dataset.indexFolderEdit); return; }
 
     const studyRow = event.target.closest("[data-study-edit]");
     if (studyRow) { openStudyModal(studyRow.dataset.studyEdit); return; }
@@ -2677,7 +2681,7 @@ async function saveStudioNote(opts) {
    ============================================================ */
 const DROP_STATUSES = ["In Assembly", "Live", "Archived"];
 const dropState = { drops: [] };
-const studyState = { studies: [] };
+const studyState = { studies: [], folders: null };   // folders load the first time the Index view opens
 const supplierState = { suppliers: [] };
 const SUPPLIER_TYPES = ["consignor", "brand", "boutique", "poda"];
 const SUPPLIER_DEFAULT_BPS = { consignor: 2500, brand: 1500, boutique: 1500, poda: 0 };
@@ -2824,7 +2828,31 @@ function renderStudies() {
     </tr>
   `).join("");
 
+  // Index folders load once, then the view redraws with them.
+  if (studyState.folders === null) {
+    studyState.folders = [];
+    if (window.PodaDB.getIndexFolders) window.PodaDB.getIndexFolders().then(f => { studyState.folders = f; renderStudies(); }).catch(() => {});
+  }
+
   adminMain.innerHTML = `
+    <div class="section-bar section-bar--admin">
+      <span class="section-bar__label">Index</span>
+      <span class="section-bar__title">Folders</span>
+      <button type="button" class="admin-newitem section-bar__action" data-new-index-folder>+ New Folder</button>
+    </div>
+    ${studyState.folders.length === 0
+      ? `<p class="admin-empty">No folders yet. A folder groups Index entries and sits among them at their average date.</p>`
+      : `<div class="table-wrap"><table class="admin-table">
+          <thead><tr><th>Folder</th><th>Picks</th><th>Sits at</th><th>Status</th></tr></thead>
+          <tbody>${studyState.folders.map(f => {
+            const picks = indexFolderMembers(f);
+            return `<tr data-index-folder-edit="${escapeHTML(f.id)}">
+              <td class="cell-strong">${escapeHTML(f.title || "Untitled")}</td>
+              <td>${picks.length} of ${(f.members || []).length}</td>
+              <td>${escapeHTML(indexFolderDate(picks) || "—")}</td>
+              <td>${escapeHTML(f.status === "draft" ? "Draft" : "Published")}</td>
+            </tr>`;
+          }).join("")}</tbody></table></div>`}
     <div class="section-bar section-bar--admin">
       <span class="section-bar__label">Index</span>
       <span class="section-bar__title">Visual Studies</span>
@@ -2910,6 +2938,124 @@ async function saveStudy(existingId) {
 
   const idx = studyState.studies.findIndex(x => x.id === s.id);
   if (idx >= 0) studyState.studies[idx] = s; else studyState.studies.unshift(s);
+  closeModal(); renderStudies();
+}
+
+/* —— Index folders. A folder is a studies row with kind "folder" (see INDEX_FOLDERS.md). —— */
+const indexEntries = () => studyState.studies.filter(s => s.kind && s.slug);
+
+// A member is written as an entry id, slug or @handle; this finds the entries behind them.
+function indexFolderMembers(folder, list = indexEntries()) {
+  const out = [];
+  for (const raw of folder.members || []) {
+    const key = String(raw || "").trim().replace(/^@+/, "").toLowerCase();
+    if (!key) continue;
+    const hit = list.find(e => String(e.id).toLowerCase() === key || String(e.slug || "").toLowerCase() === key)
+      || list.find(e => String(e.instagram || "").toLowerCase() === key);
+    if (hit && !out.includes(hit)) out.push(hit);
+  }
+  return out;
+}
+
+// The date a folder sits at: the average of its entries' dates.
+function indexFolderDate(picks) {
+  const times = picks.map(p => Date.parse(p.date)).filter(Number.isFinite);
+  if (!times.length) return "";
+  return new Date(times.reduce((a, b) => a + b, 0) / times.length).toISOString().slice(0, 10);
+}
+
+function openIndexFolderModal(folderId) {
+  const editing = folderId ? studyState.folders.find(f => f.id === folderId) : null;
+  const f = editing ? structuredClone(editing) : { kind: "folder", title: "", note: "", status: "published", members: [] };
+  const entries = indexEntries();
+
+  modalContent.innerHTML = `
+    <div class="modal-head">
+      <h2 class="modal-title">${editing ? "Edit Folder" : "New Folder"}</h2>
+      <button type="button" class="modal-close" id="modalClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="indexFolderForm" novalidate>
+        <p class="field-error" id="indexFolderError" hidden></p>
+        <section class="form-card">
+          <div class="field-grid">
+            ${textField("Folder name", "title", f.title, { full: true, placeholder: "e.g. Helmut Lang" })}
+            ${textareaField("One line about it (optional)", "note", f.note)}
+            ${selectField("Status", "status", f.status === "draft" ? "draft" : "published", ["published", "draft"])}
+            ${textareaField("Entries — one per line: slug or @handle", "membersText", (f.members || []).join("\n"), { full: true })}
+          </div>
+          <p class="field-hint" id="indexFolderMatch"></p>
+          <input type="search" id="indexFolderFind" placeholder="Search entries to add…" style="width:100%;margin:8px 0" />
+          <div id="indexFolderPick" style="max-height:220px;overflow:auto;border:1px solid var(--border,#ccc)"></div>
+        </section>
+      </form>
+    </div>
+    <div class="modal-foot">
+      ${editing ? `<button type="button" class="btn btn--danger" id="deleteIndexFolderBtn">Delete</button>` : ""}
+      <button type="button" class="btn" id="cancelIndexFolderBtn">Cancel</button>
+      <button type="button" class="btn btn--primary" id="saveIndexFolderBtn">Save Folder</button>
+    </div>`;
+  modalOverlay.hidden = false;
+  document.body.style.overflow = "hidden";
+
+  const area = document.getElementById("membersText");
+  const match = document.getElementById("indexFolderMatch");
+  const refreshMatch = () => {
+    const lines = linesToArray(area.value);
+    const picks = indexFolderMembers({ members: lines }, entries);
+    const date = indexFolderDate(picks);
+    match.textContent = `${picks.length} of ${lines.length} found${date ? `, sits at ${date}` : ""}.`;
+  };
+  const drawPicker = () => {
+    const needle = document.getElementById("indexFolderFind").value.trim().toLowerCase();
+    const chosen = new Set(indexFolderMembers({ members: linesToArray(area.value) }, entries).map(e => e.id));
+    document.getElementById("indexFolderPick").innerHTML = entries
+      .filter(e => !needle || `${e.slug} ${e.instagram || ""} ${e.framing || ""}`.toLowerCase().includes(needle))
+      .slice(0, 80).map(e => `
+        <button type="button" data-pick="${escapeHTML(e.slug)}" style="display:flex;gap:8px;width:100%;padding:6px 8px;border:0;border-bottom:1px solid #ddd;background:${chosen.has(e.id) ? "#e8ecff" : "#fff"};text-align:left;cursor:pointer">
+          <b>${chosen.has(e.id) ? "✓ " : ""}@${escapeHTML(e.instagram || e.slug)}</b><span>${escapeHTML(e.framing || "")}</span><small style="margin-left:auto">${escapeHTML(e.date || "")}</small>
+        </button>`).join("") || `<p style="padding:8px">Nothing matches.</p>`;
+  };
+  area.addEventListener("input", () => { refreshMatch(); drawPicker(); });
+  document.getElementById("indexFolderFind").addEventListener("input", drawPicker);
+  document.getElementById("indexFolderPick").addEventListener("click", e => {
+    const b = e.target.closest("[data-pick]");
+    if (!b) return;
+    const lines = linesToArray(area.value);
+    const at = lines.indexOf(b.dataset.pick);
+    if (at >= 0) lines.splice(at, 1); else lines.push(b.dataset.pick);
+    area.value = lines.join("\n");
+    refreshMatch(); drawPicker();
+  });
+  refreshMatch(); drawPicker();
+
+  document.getElementById("modalClose").addEventListener("click", closeModal);
+  document.getElementById("cancelIndexFolderBtn").addEventListener("click", closeModal);
+  document.getElementById("saveIndexFolderBtn").addEventListener("click", () => saveIndexFolder(folderId));
+  const del = document.getElementById("deleteIndexFolderBtn");
+  if (del) del.addEventListener("click", async () => {
+    if (!confirm("Delete this folder? The entries inside stay in the Index.")) return;
+    try { await window.PodaDB.deleteStudy(folderId); studyState.folders = studyState.folders.filter(x => x.id !== folderId); }
+    catch (e) { alert("Could not delete the folder."); return; }
+    closeModal(); renderStudies();
+  });
+}
+
+async function saveIndexFolder(existingId) {
+  const base = existingId
+    ? structuredClone(studyState.folders.find(x => x.id === existingId))
+    : { kind: "folder" };
+  const f = readSimpleForm("indexFolderForm", base);
+  const errorBox = document.getElementById("indexFolderError");
+  f.kind = "folder";
+  f.members = linesToArray(f.membersText); delete f.membersText;
+  if (!String(f.title || "").trim()) { errorBox.textContent = "Folder name is required."; errorBox.hidden = false; return; }
+  if (!indexFolderMembers(f).length) { errorBox.textContent = "None of those entries were found in the Index."; errorBox.hidden = false; return; }
+  if (!f.id) f.id = genId("folder");
+  try { await window.PodaDB.upsertStudy(f); }
+  catch (e) { alert("Could not save the folder."); return; }
+  const idx = studyState.folders.findIndex(x => x.id === f.id);
+  if (idx >= 0) studyState.folders[idx] = f; else studyState.folders.unshift(f);
   closeModal(); renderStudies();
 }
 

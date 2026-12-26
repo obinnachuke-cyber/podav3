@@ -112,7 +112,9 @@
       read(c.from("seller_applications").select("id,status,created_at,is_dummy").limit(5000)),
       read(c.from("suppliers").select("id,status,created_at,is_dummy").limit(5000))
     ]);
-    S.data = { goals, contacts, events, importLog, studies, items, placements, reports, orders, products, applications, suppliers };
+    // Index folders live in the studies table but are not entries: leave them out of every count.
+    const entryRows = Array.isArray(studies) ? studies.filter(r => !(r.data && r.data.kind === "folder")) : studies;
+    S.data = { goals, contacts, events, importLog, studies: entryRows, items, placements, reports, orders, products, applications, suppliers };
     S.loadedAt = new Date();
   }
 
