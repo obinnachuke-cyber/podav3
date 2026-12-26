@@ -1371,7 +1371,7 @@
             poster="/assets/ground-floor/ground-floor-poster.jpg" aria-label="Ground Floor visual film">
             <source src="/assets/ground-floor/ground-floor-v3.mp4" type="video/mp4">
           </video>
-          <h1 class="page-name ff-ground__label" id="groundFloorTitle">ground floor.jpg</h1>
+          <h1 class="page-name ff-ground__label" id="groundFloorTitle">Ground Floor.jpg</h1>
         </div>
       </section>`;
   }
