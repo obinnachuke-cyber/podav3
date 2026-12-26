@@ -24,3 +24,6 @@ desktop.ini
 # poda-editor.bundle.js (the built output) IS committed, same as supabase.min.js.
 /node_modules/
 
+
+photo_backup/
+photo_preview/
