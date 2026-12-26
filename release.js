@@ -892,14 +892,20 @@
     hideTabs();
     bindOnce();
     adminMain.innerHTML = `<p class="admin-empty">Loading…</p>`;
-    let studies, releases, clicks = null;
+    let studies, releases, folders, clicks = null;
     try {
-      [studies, releases] = await Promise.all([D().getStudies(), A().getEdits().catch(() => [])]);
+      [studies, releases, folders] = await Promise.all([
+        D().getStudies(),
+        A().getEdits().catch(() => []),
+        // Index folders (thisisjilsander and the like). Shown in the Folders block below.
+        D().getIndexFolders ? D().getIndexFolders().catch(() => []) : [],
+      ]);
     } catch (e) {
       adminMain.innerHTML = `<p class="admin-empty">Could not load the index: ${esc(e.message || e)}</p>`;
       return;
     }
     studyState.studies = studies;
+    studyState.folders = folders;
     R.indexReleases = releases;
     // Clicks need migrations/20261114_index_clicks.sql; without it, show none.
     try { clicks = await A().getIndexClicks(); } catch (e) { clicks = null; }
@@ -963,7 +969,8 @@
       ${others.map(otherRow).join("")}` : "";
 
     adminMain.innerHTML = `
-      <div class="section-bar section-bar--admin">
+      ${window.indexFoldersHTML ? indexFoldersHTML() : ""}
+      <div class="section-bar section-bar--admin" style="margin-top:32px;">
         <span class="section-bar__label">Index</span>
         <span class="section-bar__title">Brands and references</span>
       </div>

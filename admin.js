@@ -2835,24 +2835,7 @@ function renderStudies() {
   }
 
   adminMain.innerHTML = `
-    <div class="section-bar section-bar--admin">
-      <span class="section-bar__label">Index</span>
-      <span class="section-bar__title">Folders</span>
-      <button type="button" class="admin-newitem section-bar__action" data-new-index-folder>+ New Folder</button>
-    </div>
-    ${studyState.folders.length === 0
-      ? `<p class="admin-empty">No folders yet. A folder groups Index entries and sits among them at their average date.</p>`
-      : `<div class="table-wrap"><table class="admin-table">
-          <thead><tr><th>Folder</th><th>Picks</th><th>Sits at</th><th>Status</th></tr></thead>
-          <tbody>${studyState.folders.map(f => {
-            const picks = indexFolderMembers(f);
-            return `<tr data-index-folder-edit="${escapeHTML(f.id)}">
-              <td class="cell-strong">${escapeHTML(f.title || "Untitled")}</td>
-              <td>${picks.length} of ${(f.members || []).length}</td>
-              <td>${escapeHTML(indexFolderDate(picks) || "—")}</td>
-              <td>${escapeHTML(f.status === "draft" ? "Draft" : "Published")}</td>
-            </tr>`;
-          }).join("")}</tbody></table></div>`}
+    ${indexFoldersHTML()}
     <div class="section-bar section-bar--admin">
       <span class="section-bar__label">Index</span>
       <span class="section-bar__title">Visual Studies</span>
@@ -2964,6 +2947,37 @@ function indexFolderDate(picks) {
   return new Date(times.reduce((a, b) => a + b, 0) / times.length).toISOString().slice(0, 10);
 }
 
+// The Folders block: a New Folder button and a table of the folders. Used by the Index tab
+// (release.js draws that tab) and by the older Visual Studies view below.
+function indexFoldersHTML() {
+  const folders = studyState.folders || [];
+  return `
+    <div class="section-bar section-bar--admin">
+      <span class="section-bar__label">Index</span>
+      <span class="section-bar__title">Folders</span>
+      <button type="button" class="admin-newitem section-bar__action" data-new-index-folder>+ New Folder</button>
+    </div>
+    ${folders.length === 0
+      ? `<p class="admin-empty">No folders yet. A folder groups Index entries and sits among them at their average date.</p>`
+      : `<div class="table-wrap"><table class="admin-table">
+          <thead><tr><th>Folder</th><th>Picks</th><th>Sits at</th><th>Status</th></tr></thead>
+          <tbody>${folders.map(f => {
+            const picks = indexFolderMembers(f);
+            return `<tr data-index-folder-edit="${escapeHTML(f.id)}">
+              <td class="cell-strong">${escapeHTML(f.title || "Untitled")}</td>
+              <td>${picks.length} of ${(f.members || []).length}</td>
+              <td>${escapeHTML(indexFolderDate(picks) || "—")}</td>
+              <td>${escapeHTML(f.status === "draft" ? "Draft" : "Published")}</td>
+            </tr>`;
+          }).join("")}</tbody></table></div>`}`;
+}
+
+// Redraw after a folder is saved or deleted. The Index tab is drawn by release.js.
+function redrawIndexView() {
+  if (window.PodaRelease && window.PodaRelease.renderIndex) return window.PodaRelease.renderIndex();
+  return renderStudies();
+}
+
 function openIndexFolderModal(folderId) {
   const editing = folderId ? studyState.folders.find(f => f.id === folderId) : null;
   const f = editing ? structuredClone(editing) : { kind: "folder", title: "", note: "", status: "published", members: [] };
@@ -3037,7 +3051,7 @@ function openIndexFolderModal(folderId) {
     if (!confirm("Delete this folder? The entries inside stay in the Index.")) return;
     try { await window.PodaDB.deleteStudy(folderId); studyState.folders = studyState.folders.filter(x => x.id !== folderId); }
     catch (e) { alert("Could not delete the folder."); return; }
-    closeModal(); renderStudies();
+    closeModal(); redrawIndexView();
   });
 }
 
@@ -3056,7 +3070,7 @@ async function saveIndexFolder(existingId) {
   catch (e) { alert("Could not save the folder."); return; }
   const idx = studyState.folders.findIndex(x => x.id === f.id);
   if (idx >= 0) studyState.folders[idx] = f; else studyState.folders.unshift(f);
-  closeModal(); renderStudies();
+  closeModal(); redrawIndexView();
 }
 
 /* ============================================================
