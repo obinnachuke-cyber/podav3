@@ -178,7 +178,7 @@ function buildEmail(note, siteUrl, unsubscribeUrl) {
             ${bodyBlock}
             <tr>
               <td style="padding:20px 28px;border-top:1px solid #26262a;font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.08em;color:#999790;">
-                poda &mdash; selective retail / market intelligence<br />
+                poda &mdash; curated clothing<br />
                 <a href="${unsubscribeUrl}" style="color:#999790;">Unsubscribe</a>
               </td>
             </tr>
@@ -190,9 +190,9 @@ function buildEmail(note, siteUrl, unsubscribeUrl) {
 </html>`;
 
   const text = note.emailHtml
-    ? `${note.title || "poda"}\n\nRead online: ${noteUrl}\n\n—\npoda — selective retail / market intelligence\nUnsubscribe: ${unsubscribeUrl}`
+    ? `${note.title || "poda"}\n\nRead online: ${noteUrl}\n\n—\npoda — curated clothing\nUnsubscribe: ${unsubscribeUrl}`
     : `${note.title || "poda"}\n\n${plainExcerpt(note)}\n\nRead the full note: ${noteUrl}\n\n` +
-      `—\npoda — selective retail / market intelligence\nUnsubscribe: ${unsubscribeUrl}`;
+      `—\npoda — curated clothing\nUnsubscribe: ${unsubscribeUrl}`;
 
   return { subject, html, text };
 }
@@ -500,6 +500,7 @@ async function handleSubmitRequest(request, env) {
   const clean = (value, max) => String(value || "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
 
   const subjectPrefix = clean(payload.subjectPrefix, 120) || "poda submission";
+  if (/\bsourcing\b|request an edit/i.test(subjectPrefix)) return json(410, { error: "Sourcing requests are paused." });
   const prompt = clean(payload.prompt, 120) || "Message";
   const name = clean(payload.name, 200);
   const email = clean(payload.email, 200);
@@ -592,7 +593,7 @@ function buildInviteEmail(supplierName, joinUrl, siteUrl) {
               <td style="padding:32px 32px 8px;"><img src="${siteUrl}/logo-blue.png" alt="poda" height="30" style="display:block;height:30px;width:auto;" /></td>
             </tr>
             <tr>
-              <td style="padding:0 32px 20px;font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#8a8882;">Selective retail / market intelligence</td>
+              <td style="padding:0 32px 20px;font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#8a8882;">curated clothing</td>
             </tr>
             <tr>
               <td style="padding:0 32px 14px;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.12;color:#15151a;">You're invited to join ${name}</td>
@@ -732,7 +733,7 @@ function buildDecisionEmail(name, decision, siteUrl, joinUrl) {
               <td style="padding:32px 32px 8px;"><img src="${siteUrl}/logo-blue.png" alt="poda" height="30" style="display:block;height:30px;width:auto;" /></td>
             </tr>
             <tr>
-              <td style="padding:0 32px 20px;font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#8a8882;">Selective retail / market intelligence</td>
+              <td style="padding:0 32px 20px;font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#8a8882;">curated clothing</td>
             </tr>
             <tr>
               <td style="padding:0 32px 14px;font-family:Georgia,'Times New Roman',serif;font-size:28px;line-height:1.15;color:#15151a;">${headline}</td>
@@ -2252,7 +2253,7 @@ function emailShell({ siteUrl, unsubscribeUrl, kicker, preheader, inner }) {
             ${inner}
             <tr>
               <td style="padding:22px 32px 26px;border-top:1px solid #ebeae5;font-family:'Courier New',monospace;font-size:10px;line-height:1.7;letter-spacing:0.08em;color:#8a8983;">
-                poda &mdash; selective retail / market intelligence<br />
+                poda &mdash; curated clothing<br />
                 <a href="${unsubscribeUrl}" style="color:#8a8983;">Unsubscribe</a>
               </td>
             </tr>
@@ -2351,7 +2352,7 @@ function buildDropEmail(release, siteUrl, unsubscribeUrl) {
             ${emailTitle(title)}
             ${standfirst ? emailParagraph(standfirst) : ""}
             ${emailButton("Shop the drop", shopUrl)}`;
-  const text = `${releaseLabel(release)}: ${title}\n\n${standfirst ? `${standfirst}\n\n` : ""}Shop the drop: ${shopUrl}\n\n—\npoda — selective retail / market intelligence\nUnsubscribe: ${unsubscribeUrl}`;
+  const text = `${releaseLabel(release)}: ${title}\n\n${standfirst ? `${standfirst}\n\n` : ""}Shop the drop: ${shopUrl}\n\n—\npoda — curated clothing\nUnsubscribe: ${unsubscribeUrl}`;
   return {
     subject: releaseSubject(release),
     preheader,
@@ -2404,7 +2405,7 @@ function buildIndexEmail(release, study, siteUrl, unsubscribeUrl) {
             ${gridBlock}
             ${moreBlock}
             ${emailButton("See the set", url)}`;
-  const text = `Just dropped: ${count}\n${title}\n\n${framing ? `${framing}\n\n` : ""}See the set: ${url}\n\n—\npoda — selective retail / market intelligence\nUnsubscribe: ${unsubscribeUrl}`;
+  const text = `Just dropped: ${count}\n${title}\n\n${framing ? `${framing}\n\n` : ""}See the set: ${url}\n\n—\npoda — curated clothing\nUnsubscribe: ${unsubscribeUrl}`;
   return {
     subject: releaseSubject(release, title),
     preheader,
@@ -2431,7 +2432,7 @@ function buildReminderEmail(kind, release, siteUrl, unsubscribeUrl) {
             ${emailTitle(heading)}
             ${emailParagraph(line)}
             ${emailButton("See the folder", folderUrl)}`;
-  const text = `${copy.preheader}\n\n${heading}\n${line}\n\nSee the folder: ${folderUrl}\n\n—\npoda — selective retail / market intelligence\nUnsubscribe: ${unsubscribeUrl}`;
+  const text = `${copy.preheader}\n\n${heading}\n${line}\n\nSee the folder: ${folderUrl}\n\n—\npoda — curated clothing\nUnsubscribe: ${unsubscribeUrl}`;
   const subject = kind === "reminder_morning"
     ? releaseSubject(release, `drops today at ${when}`)
     : releaseSubject(release, "30 minutes");
@@ -2691,6 +2692,7 @@ async function handleReleaseReminders(request, env) {
   const editId = payload && payload.editId;
   const action = payload && payload.action;
   if (!editId || !["status", "schedule", "cancel"].includes(action)) return json(400, { error: "editId and a valid action are required." });
+  if (action === "schedule") return json(410, { error: "Timed drop reminders are retired." });
 
   const auth = await verifyAdmin(request, env, "schedule reminders");
   if (!auth.ok) return json(auth.status, { error: auth.error });
@@ -3286,12 +3288,15 @@ async function handleShopProducts(request, env) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runDueReminders(env));
+    // Timed drop reminders are retired. Keep fulfillment reminders running.
     ctx.waitUntil(runShipReminders(env).catch(e => console.error("Ship reminder failed:", e && e.message)));
   },
 
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    // Request an Edit is paused; old entry points now send visitors to Index.
+    if (["/source", "/source.html", "/request-an-edit", "/request-edit"].includes(url.pathname)) return Response.redirect(new URL("/index", url.origin).href, 302);
 
     // Old page names, kept so saved and shared links still work.
     const MOVED = { "/lookbook": "/index", "/lookbook.html": "/index", "/market-notes": "/inbox", "/market-notes.html": "/inbox" };
@@ -3326,8 +3331,7 @@ export default {
     if (url.pathname === "/api/order-refund") return handleOrderRefund(request, env);
     if (url.pathname === "/api/supplier-interest") return handleSupplierInterest(request, env);
     if (url.pathname === "/api/referral-visit") return handleReferralVisit(request, env);
-    if (url.pathname === "/api/edit-request") return handleEditRequest(request, env);
-    if (url.pathname === "/api/edit-send") return handleEditSend(request, env);
+    if (["/api/edit-request", "/api/edit-send"].includes(url.pathname)) return json(410, { error: "Request an Edit is paused." });
     if (url.pathname === "/api/link-image") return handleLinkImage(request, env);
 
     // /join/<code> is the short invite link. The URL stays as typed; the

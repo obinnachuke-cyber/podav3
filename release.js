@@ -63,14 +63,10 @@
   // The admin's own reading of a release's state. Display only: what
   // visitors actually see is decided by the database (public_releases).
   function stateOf(r) {
-    const now = Date.now();
-    const due = r.publish_at ? Date.parse(r.publish_at) : NaN;
-    const dropped = !!r.launched_at || (Number.isFinite(due) && due <= now);
-    if (r.status === "archived") return { key: "archived", label: "Archived", dropped };
+    if (r.status === "archived") return { key: "archived", label: "Archived", dropped: false };
     if (r.status === "draft") return { key: "draft", label: "Draft — private", dropped: false };
-    if (dropped) return { key: "dropped", label: "Dropped", dropped: true };
-    if (Number.isFinite(due)) return { key: "scheduled", label: "Drop scheduled", dropped: false };
-    return { key: "open", label: "Open — no drop scheduled", dropped: false };
+    const active = !!r.launched_at || (!!r.publish_at && Date.parse(r.publish_at) <= Date.now());
+    return { key: "live", label: "Public", dropped: active };
   }
 
   function showTabs(items, active, onPick) {
@@ -211,7 +207,7 @@
   function renderFirstRelease() {
     adminMain.innerHTML = `
       <div class="section-bar"><span class="section-bar__title">Create your first release</span></div>
-      <p class="rel-note">A release is one biweekly folder. You'll add its note, index, updates and products here, then schedule its drop into Shop.</p>
+      <p class="rel-note">A folder organizes notes, index, updates and products. Publish it when ready; eligible products appear in Shop immediately.</p>
       ${newReleaseFormHTML(1)}`;
   }
 
@@ -283,7 +279,7 @@
     const d = R.data;
     const r = d.release;
     const st = stateOf(r);
-    const inShop = d.shopId === r.id;
+    const inShop = !!d.pub && r.status !== "archived" && d.placements.some(p => p.products && p.products.state === "accepted" && p.products.is_available && !p.products.is_hidden && p.products.quantity > 0);
     const tabs = [["contents", "Contents"], ["settings", "Settings"], ["preview", "Preview"], ["activity", "Activity"]];
 
     adminMain.innerHTML = `
@@ -293,7 +289,7 @@
         ${inShop ? `<span class="rel-badge rel-badge--on">In Shop now</span>` : ""}
         <span class="rel-badge${st.key === "draft" ? "" : " rel-badge--on"}">${esc(st.label)}</span>
       </div>
-      <p class="rel-note" id="relNotice" role="status"></p>
+      <p class="rel-note" id="relNotice" role="status">${window.PodaShopMigrationError ? esc("Could not update public folders automatically. Open Settings to publish this folder immediately.") : ""}</p>
       <div class="rel-tabs" role="tablist">
         ${tabs.map(([k, label]) => `<button type="button" class="rel-tab${R.tab === k ? " active" : ""}" data-rel-ws-tab="${k}">${label}</button>`).join("")}
       </div>
@@ -417,7 +413,7 @@
         <span class="section-bar__title">Contents</span>
         <span class="section-bar__action">${addMenuHTML()}</span>
       </div>
-      <p class="rel-note">The homepage mixes published folder posts by date. Accepted, visible products get photo previews; purchase availability is controlled by the drop.</p>
+      <p class="rel-note">The homepage mixes published folder posts by date. Approved, visible products in a public folder appear in Shop immediately. Draft folders and unavailable products stay out.</p>
       <section class="rel-block"><div class="section-bar"><span class="section-bar__label">01</span><span class="section-bar__title">Market Notes</span></div>${notesHTML}</section>
       <section class="rel-block"><div class="section-bar"><span class="section-bar__label">02</span><span class="section-bar__title">Index</span></div>${setsHTML}</section>
       <section class="rel-block"><div class="section-bar"><span class="section-bar__label">03</span><span class="section-bar__title">Updates</span></div>${updatesHTML}</section>
@@ -1474,58 +1470,12 @@
     </select>`;
   }
 
-  function readinessItems(d) {
-    const r = d.release;
-    const products = d.placements;
-    const held = products.filter(p => { const pr = p.products || {}; return !(pr.state === "accepted" && pr.is_available && !pr.is_hidden); }).length;
-    const due = r.publish_at ? Date.parse(r.publish_at) : NaN;
-    return [
-      { ok: r.number != null, required: true, text: "Release number set" },
-      { ok: !!String(r.title || "").trim(), required: true, text: "Title set" },
-      { ok: products.length > 0, required: true, text: `At least one product selected (${products.length})` },
-      { ok: held === 0, required: false, text: held ? `${held} selected product${held === 1 ? " is" : "s are"} on hold or unavailable` : "All selected products are available" },
-      { key: "drop", ok: Number.isFinite(due) || !!r.launched_at, required: true, text: "Drop time set" },
-      { ok: !!String(r.standfirst || "").trim(), required: false, text: "Introduction written" },
-      { ok: !!r.cover_image, required: false, text: "Cover image added" }
-    ];
-  }
-
-  // Required items that must hold before scheduling or launching. The drop
-  // time itself is excluded: it is what scheduling sets.
-  function readyToSchedule(d) {
-    return readinessItems(d).filter(c => c.required && c.key !== "drop").every(c => c.ok);
-  }
-
-  function launchStatusHTML(d) {
-    const r = d.release;
-    const zone = r.drop_timezone || (T() ? T().browserZone() : "UTC");
-    const st = stateOf(r);
-    if (r.status === "archived") return `<p class="rel-note"><strong>Archived.</strong> Not in Shop.</p>`;
-    if (r.launched_at) {
-      return `<p class="rel-note"><strong>Launched manually</strong> ${esc(fmtZone(r.launched_at, zone))}. ${d.shopId === r.id ? "In Shop now." : "Since replaced in Shop by a newer drop."}</p>`;
-    }
-    if (st.key === "dropped") {
-      return `<p class="rel-note"><strong>Dropped</strong> ${esc(fmtZone(r.publish_at, zone))}. ${d.shopId === r.id ? "Its products are in Shop now." : "Since replaced in Shop by a newer drop."}</p>`;
-    }
-    if (st.key === "scheduled") {
-      const ms = Date.parse(r.publish_at) - Date.now();
-      const hrs = Math.max(0, Math.floor(ms / 3600000));
-      const when = hrs >= 48 ? `${Math.floor(hrs / 24)} days` : `${hrs}h ${Math.max(0, Math.floor((ms % 3600000) / 60000))}m`;
-      return `<p class="rel-note"><strong>Scheduled</strong> for ${esc(fmtZone(r.publish_at, zone))} (in ${when}). Its products will appear in Shop automatically at that moment — no further action. Shop currently shows ${d.shop ? esc(releaseLabel(d.shop)) : "no release"}.</p>`;
-    }
-    return `<p class="rel-note"><strong>Not scheduled.</strong> Nothing from this release's products is public. Set a drop time below.</p>`;
-  }
-
   function renderSettingsTab(body) {
     const d = R.data;
     const r = d.release;
-    const st = stateOf(r);
-    const zone = r.drop_timezone || (T() ? T().browserZone() : "UTC");
-    const localValue = r.publish_at && T() ? T().utcToZonedLocal(r.publish_at, zone) : "";
-    const checks = readinessItems(d);
-    const requiredOk = readyToSchedule(d);
-    const dropped = st.dropped;
-    const canSchedule = requiredOk && r.status !== "archived" && !dropped;
+    const isPublic = ["scheduled", "live"].includes(r.status);
+    const checkoutReady = stateOf(r).dropped;
+    const canPublish = !!String(r.title || "").trim();
 
     body.innerHTML = `
       <section class="rel-block">
@@ -1548,48 +1498,27 @@
       </section>
 
       <section class="rel-block">
-        <div class="section-bar"><span class="section-bar__title">Editorial visibility</span></div>
-        <p class="rel-note">Opening a release makes its page public so published notes, index sets and updates can appear as you add them. It does <strong>not</strong> publish products, and each item still needs its own Publish.</p>
+        <div class="section-bar"><span class="section-bar__title">Folder visibility &amp; Shop</span></div>
+        <p class="rel-note">Publish a folder to make its published posts and eligible products available immediately. There is no drop schedule. Product approval, inventory and visibility still apply.</p>
         <div class="rel-actions" style="margin-top:10px;">
           ${r.status === "draft"
-            ? `<button type="button" class="btn btn--primary" data-rel="open-release">Open release to the public</button>`
-            : (r.status !== "archived" && !r.publish_at && !r.launched_at
-                ? `<button type="button" class="btn" data-rel="to-draft">Return to draft (private)</button>` : "")}
-          ${r.status !== "archived" ? `<button type="button" class="btn" data-rel="archive">Archive release</button>` : `<button type="button" class="btn" data-rel="unarchive">Reopen from archive</button>`}
-          ${r.is_working ? "" : `<button type="button" class="btn" data-rel="make-working">Make this the working release</button>`}
+            ? `<button type="button" class="btn btn--primary" data-rel="open-release" ${canPublish ? "" : "disabled"}>Publish folder</button>`
+            : isPublic && !checkoutReady
+              ? `<button type="button" class="btn btn--primary" data-rel="open-release">Enable Shop checkout now</button>`
+              : ""}
+          ${r.status !== "archived" ? `<button type="button" class="btn" data-rel="archive">Archive folder</button>` : `<button type="button" class="btn" data-rel="unarchive">Reopen folder</button>`}
+          ${r.is_working ? "" : `<button type="button" class="btn" data-rel="make-working">Make this the working folder</button>`}
         </div>
-      </section>
-
-      <section class="rel-block">
-        <div class="section-bar"><span class="section-bar__title">Product drop</span></div>
-        ${launchStatusHTML(d)}
-        <ul class="rel-check">${checks.map(c => `<li class="${c.ok ? "ok" : ""}">${esc(c.text)}${c.required ? "" : " (recommended)"}</li>`).join("")}</ul>
-        ${dropped ? "" : `
-        <div class="field-grid" style="margin-top:12px;">
-          <div class="field"><label for="relDropAt">Drop date and time</label>
-            <input type="datetime-local" id="relDropAt" value="${esc(localValue)}" /></div>
-          <div class="field"><label for="relTz">Timezone</label>${zoneSelectHTML(zone)}</div>
-        </div>
-        <p class="rel-note">Entered in the timezone above and stored as UTC. Visitors see it in this same timezone. The database opens the drop at that moment; nothing needs to be done on the day.</p>
-        <div class="rel-actions" style="margin-top:10px;">
-          <button type="button" class="btn btn--primary" data-rel="schedule-drop" ${canSchedule ? "" : "disabled"}>${r.publish_at ? "Reschedule drop" : "Schedule drop"}</button>
-          ${r.publish_at ? `<button type="button" class="btn" data-rel="cancel-drop">Cancel scheduled drop</button>` : ""}
-          <button type="button" class="btn btn--danger" data-rel="launch-now" ${requiredOk && r.status !== "archived" ? "" : "disabled"}>Launch now (manual)</button>
-        </div>
-        ${canSchedule ? "" : `<p class="rel-note">Complete the required items above to schedule or launch.</p>`}`}
+        ${isPublic && checkoutReady ? `<p class="rel-note">Public · eligible products can be bought immediately.</p>` : ""}
       </section>
 
       <section class="rel-block">
         <div class="section-bar"><span class="section-bar__title">Email subscribers</span></div>
-        <p class="rel-note">Nothing is emailed on its own, except the drop reminders you schedule below. Every email can be previewed, and sent to you first, before it goes to subscribers.</p>
+        <p class="rel-note">Emails are sent manually. Preview or send a test before announcing new arrivals.</p>
         <div class="rel-actions" style="margin-top:10px;">
-          <button type="button" class="btn btn--primary" data-rel="email-drop" ${dropped && r.status !== "archived" ? "" : "disabled"}>Email: the drop is live…</button>
+          <button type="button" class="btn btn--primary" data-rel="email-drop" ${isPublic && checkoutReady ? "" : "disabled"}>Email: new arrivals…</button>
         </div>
-        ${dropped && r.status !== "archived" ? "" : `<p class="rel-note">The drop email unlocks once the drop is open.</p>`}
-        ${!dropped && r.publish_at && r.status !== "draft" && r.status !== "archived"
-          ? `<div id="relReminders" class="rel-reminders"><p class="rel-note">Checking reminders…</p></div>`
-          : (dropped ? "" : `<p class="rel-note">Reminders appear once the release is open and has a drop date.</p>`)}
-        <p class="rel-note">Index sets: use Email on a published set under Contents. Market Notes: use Send in the Market Notes list.</p>
+        <p class="rel-note">Index sets: use Email on a published set under Contents. Notes: use Send in the Notes list.</p>
       </section>
 
       <section class="rel-block">
@@ -1600,7 +1529,7 @@
           : `<p class="rel-note">This release has been public, scheduled or archived. Deleting it takes it out of Shop and the Archive and its link stops working. Products stay in inventory, notes and index sets are kept as private drafts so visitors no longer see them, and orders already placed are kept. Its updates and activity log are removed. <strong>Archive release</strong> keeps a record instead. You will be asked to type the title to confirm.</p>
              <div class="rel-actions" style="margin-top:10px;"><button type="button" class="btn btn--danger" data-rel="delete-release">Delete release…</button></div>`}
       </section>`;
-    if (document.getElementById("relReminders")) loadReminders();
+
   }
 
   /* ============================================================
@@ -1897,55 +1826,6 @@
     await renderWorkspace();
   }
 
-  async function scheduleDrop() {
-    const r = R.data.release;
-    const zone = document.getElementById("relTz").value;
-    const local = document.getElementById("relDropAt").value;
-    const conv = T() ? T().zonedLocalToUtc(local, zone) : { ok: false, error: "Timezone helper not loaded." };
-    if (!conv.ok) { setNotice(conv.error, true); return; }
-    if (Date.parse(conv.iso) < Date.now() + 60000) {
-      setNotice("Pick a time at least a minute from now. To go live immediately use Launch now.", true);
-      return;
-    }
-    if (!readyToSchedule(R.data)) {
-      setNotice("Complete the required items first.", true); return;
-    }
-    const previous = r.publish_at;
-    try {
-      // Scheduling also opens the release page (a draft can't have a drop).
-      await A().updateRelease(r.id, {
-        status: r.status === "draft" ? "scheduled" : r.status,
-        publish_at: conv.iso,
-        drop_timezone: zone
-      });
-      await logEvent(previous ? "drop_rescheduled" : "drop_scheduled", { publish_at: conv.iso, timezone: zone, previous });
-    } catch (e) { setNotice(e.message || "Could not schedule the drop.", true); return; }
-    await renderWorkspace();
-    setNotice(`Drop ${previous ? "rescheduled" : "scheduled"} for ${fmtZone(conv.iso, zone)}.`);
-  }
-
-  async function cancelDrop() {
-    const r = R.data.release;
-    if (!confirm("Cancel the scheduled drop? Purchase availability remains closed; eligible previews stay in the public journal.")) return;
-    try {
-      await A().updateRelease(r.id, { publish_at: null, drop_timezone: null });
-      await logEvent("drop_cancelled", { was: r.publish_at });
-    } catch (e) { setNotice(e.message || "Could not cancel.", true); return; }
-    await renderWorkspace();
-    setNotice("Drop cancelled.");
-  }
-
-  async function launchNow() {
-    const r = R.data.release;
-    if (!confirm(`Launch ${releaseLabel(r)} now? Its products go live in Shop immediately and replace the current drop.`)) return;
-    try {
-      await A().updateRelease(r.id, { status: "live", launched_at: new Date().toISOString() });
-      await logEvent("launched_manually", {});
-    } catch (e) { setNotice(e.message || "Could not launch.", true); return; }
-    await renderWorkspace();
-    setNotice("Launched.");
-  }
-
   async function makeWorking() {
     try {
       await A().setWorkingRelease(R.data.release.id);
@@ -2034,7 +1914,7 @@
     created: "Release created", details_saved: "Details saved",
     opened: "Opened to the public", returned_to_draft: "Returned to draft",
     drop_scheduled: "Drop scheduled", drop_rescheduled: "Drop rescheduled", drop_cancelled: "Drop cancelled",
-    launched_manually: "Launched manually", archived: "Archived", unarchived: "Reopened from archive",
+    launched_manually: "Published to Shop", always_on_shop_enabled: "Always-on Shop enabled", archived: "Archived", unarchived: "Reopened from archive",
     working_set: "Made the working release",
     product_added: "Product added", product_removed: "Product removed",
     note_attached: "Note attached", note_removed: "Note removed",
@@ -2054,7 +1934,7 @@
     if (r.publish_at && Date.parse(r.publish_at) <= Date.now() && !r.launched_at) {
       lines.push({ at: r.publish_at, text: `Drop opened automatically (${fmtZone(r.publish_at, zone)})` });
     }
-    if (r.launched_at) lines.push({ at: r.launched_at, text: "Launched manually" });
+    if (r.launched_at) lines.push({ at: r.launched_at, text: "Published to Shop" });
     events.forEach(e => {
       let extra = "";
       if (e.detail && e.detail.publish_at) extra = ` — ${fmtZone(e.detail.publish_at, e.detail.timezone || zone)}`;
@@ -2066,7 +1946,7 @@
       <div class="section-bar"><span class="section-bar__title">Activity</span></div>
       ${lines.map(l => `<div class="rel-row"><div class="rel-row__main"><p class="rel-row__title">${esc(l.text)}</p>
         <p class="rel-row__meta">${esc(fmtLocal(l.at))}</p></div></div>`).join("")}
-      <p class="rel-note">Publishing a release or launching a drop never sends email. Emailing a note is a separate, manual action (Subscribers → Notes &amp; email).</p>`;
+      <p class="rel-note">Publishing a folder never sends email. Emailing a note is a separate, manual action (Subscribers → Notes &amp; email).</p>`;
   }
 
   /* ============================================================
@@ -2091,15 +1971,13 @@
     const rowHTML = e => {
       const st = stateOf(e);
       const pub = pubById[e.id];
-      const inShop = pub && pub.is_shop;
-      const zone = e.drop_timezone;
+      const inShop = pub && e.status !== "archived";
       return `
         <div class="rel-row">
           <div class="rel-row__main">
             <p class="rel-row__title">${esc(releaseLabel(e))} — ${esc(e.title || "Untitled")}</p>
             <p class="rel-row__meta">
               ${e.is_working ? chip("Working", true) : ""} ${inShop ? chip("In Shop now", true) : ""} ${chip(st.label, st.key !== "draft")}
-              ${e.publish_at && !e.launched_at ? " · drop " + esc(fmtZone(e.publish_at, zone)) : ""}
             </p>
           </div>
           <div class="rel-actions">
@@ -2113,16 +1991,16 @@
       <section class="rel-block"><div class="section-bar"><span class="section-bar__title">${title}</span></div>
       ${list.length ? list.map(rowHTML).join("") : `<p class="rel-note">None.</p>`}</section>`;
 
-    const inProgress = edits.filter(e => e.status !== "archived" && !stateOf(e).dropped);
-    const dropped = edits.filter(e => e.status !== "archived" && stateOf(e).dropped);
+    const inProgress = edits.filter(e => e.status === "draft");
+    const dropped = edits.filter(e => ["scheduled", "live"].includes(e.status));
     const archived = edits.filter(e => e.status === "archived");
 
     adminMain.innerHTML = `
       <div class="section-bar section-bar--admin"><span class="section-bar__label">Releases</span>
         <span class="section-bar__title">All Releases</span></div>
-      <p class="rel-note">One release is the <strong>working release</strong> — the one you are preparing, opened by default after sign-in. It is separate from the release currently in Shop.</p>
-      ${group("In progress", inProgress)}
-      ${group("Dropped", dropped)}
+      <p class="rel-note">The <strong>working folder</strong> opens by default after sign-in. Products from all public, non-archived folders can appear in Shop.</p>
+      ${group("Draft folders", inProgress)}
+      ${group("Public folders", dropped)}
       ${group("Archived", archived)}
       <section class="rel-block"><div class="section-bar"><span class="section-bar__title">New release</span></div>
         ${newReleaseFormHTML(nextNumber)}</section>`;
@@ -2194,13 +2072,13 @@
       </section>
 
       <section class="rel-block">
-        <div class="section-bar"><span class="section-bar__title">Sell with poda and Source requests</span></div>
-        <p class="rel-note">Submissions from the Sell and Source forms are emailed to <strong>${esc(contact)}</strong>. They are not stored in the database, so there is no request inbox to manage here — handle them from that mailbox. Accepted sellers are invited under Supply → Suppliers.</p>
+        <div class="section-bar"><span class="section-bar__title">Sell with poda</span></div>
+        <p class="rel-note">Seller submissions are handled via <strong>${esc(contact)}</strong> and Supply → Applications. Accepted sellers are invited under Supply → Suppliers.</p>
       </section>
 
       <section class="rel-block">
-        <div class="section-bar"><span class="section-bar__title">Product drops</span></div>
-        <p class="rel-note">A release's products appear in Shop when the database clock passes its drop time, or after a manual launch. Nothing needs to run on the day and no email is sent. Times are stored in UTC and shown in the release's own timezone (default: ${esc(T() ? T().browserZone() : "UTC")}).</p>
+        <div class="section-bar"><span class="section-bar__title">Always-on Shop</span></div>
+        <p class="rel-note">Publish a folder to make its approved, visible inventory available for immediate shopping. Archive a folder to remove it from the current Shop. No scheduled drop times or automated drop reminders.</p>
       </section>
 
       <section class="rel-block">
@@ -2297,8 +2175,6 @@
         case "email-start": EM.state.phase = "confirm"; EM.state.confirmText = ""; EM.state.error = ""; EM.state.prior = null; drawEmailModal(); break;
         case "email-cancel": EM.state.phase = "preview"; EM.state.error = ""; drawEmailModal(); break;
         case "email-confirm": await emailBroadcast(); break;
-        case "reminder-schedule": await scheduleReminder(el.dataset.which); break;
-        case "reminder-cancel": await cancelReminder(el.dataset.which); break;
         case "close-modal": {
           // Pickers change the release behind them, so refresh it on close.
           const wasPicker = R.modal && R.modal.kind === "picker";
@@ -2309,15 +2185,12 @@
         }
         case "save-details": await saveDetails(); break;
         case "remove-cover": await saveDetails({ cover_image: null }); break;
-        case "open-release": await setStatus("scheduled", "opened"); break;
+        case "open-release": await setStatus("live", "opened"); window.PodaShopMigrationError = null; break;
         case "to-draft": await setStatus("draft", "returned_to_draft"); break;
         case "archive": if (confirm("Archive this release? It leaves Shop and moves to the Archive. Nothing is deleted.")) await setStatus("archived", "archived"); break;
-        case "unarchive": await setStatus("scheduled", "unarchived"); break;
+        case "unarchive": await setStatus("live", "unarchived"); break;
         case "delete-release": await deleteCurrentRelease(); break;
         case "make-working": await makeWorking(); break;
-        case "schedule-drop": await scheduleDrop(); break;
-        case "cancel-drop": await cancelDrop(); break;
-        case "launch-now": await launchNow(); break;
         case "preview-mode": R.previewMode = el.dataset.mode; await renderWorkspace(); break;
         case "open-release-id": await openReleaseById(id); break;
         case "archive-id": await archiveById(id); break;

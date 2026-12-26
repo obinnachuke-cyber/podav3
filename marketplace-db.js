@@ -473,7 +473,9 @@
     ["number", "title", "standfirst", "status", "publish_at"].forEach(k => {
       if (patch[k] !== undefined) row[k] = patch[k] || null;
     });
-    if (patch.status === "live" && !patch.published_at) row.published_at = new Date().toISOString();
+    // Legacy editor uses the same immediate publishing operation.
+    if (patch.status === "live" || patch.status === "scheduled") return updateRelease(id, patch);
+    delete row.publish_at;
     const { data, error } = await client().from("edits").update(row).eq("id", id).select().single();
     if (error) throw error;
     return data;
@@ -863,9 +865,45 @@
       if (patch[k] === undefined) return;
       row[k] = (patch[k] === "" ? null : patch[k]);
     });
+    if (patch.status === "live" || patch.status === "scheduled") {
+      const current = await getEdit(id);
+      const now = new Date().toISOString();
+      row.status = "live";
+      row.launched_at = current.launched_at ||
+        (current.publish_at && Date.parse(current.publish_at) <= Date.now() ? current.publish_at : now);
+      row.publish_at = null;
+      row.drop_timezone = null;
+    }
     const { data, error } = await client().from("edits").update(row).eq("id", id).select().single();
     if (error) throw error;
     return data;
+  }
+
+  // One-time compatibility upgrade for existing public folders. Uses the
+  // signed-in admin and RLS, not an anonymous request or service credentials.
+  // No drafts, archived folders, inventory, orders or historical notes change.
+  async function enableAlwaysOnShop() {
+    const profile = await myProfile();
+    if (!profile || profile.role !== "admin") return { changed: 0 };
+    const all = await getEdits();
+    let changed = 0;
+    for (const r of all) {
+      if (!["scheduled", "live"].includes(r.status) ||
+          (r.status === "live" && r.launched_at && !r.publish_at)) continue;
+      const launchedAt = r.launched_at ||
+        (r.publish_at && Date.parse(r.publish_at) <= Date.now() ? r.publish_at : new Date().toISOString());
+      // Status match prevents a stale page from reopening a folder archived
+      // in another admin tab while the conversion is underway.
+      const { data, error } = await client().from("edits")
+        .update({ status: "live", launched_at: launchedAt, publish_at: null, drop_timezone: null })
+        .eq("id", r.id).eq("status", r.status).select("id").maybeSingle();
+      if (error) throw error;
+      if (data) {
+        changed++;
+        await addReleaseEvent(r.id, "always_on_shop_enabled", { previous_publish_at: r.publish_at || null });
+      }
+    }
+    return { changed };
   }
 
   // True while a release has never been public. Those get a plain confirm. Any
@@ -1007,6 +1045,7 @@
     getWorkingRelease,
     setWorkingRelease,
     updateRelease,
+    enableAlwaysOnShop,
     setMyInstagram,
     getOrders,
     updateOrder,

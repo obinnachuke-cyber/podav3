@@ -200,9 +200,8 @@
   // Primary navigation — the one source of truth for the site's structure.
   const PRIMARY = [
     { href: "index.html?view=shop", label: "Shop" },
-    { href: "inbox.html",        label: "Inbox" },
     { href: "/index",           label: "Index" },
-    { href: "archive.html",      label: "Archive" }
+    { href: "inbox.html",        label: "Inbox" }
   ];
   // Sell with poda lives in the blue footer only, not in the header.
   const SELL = { href: "sell.html", label: "Sell with poda" };
@@ -214,6 +213,8 @@
 
   // "seller" marks the link that turns into "My Closet" for a signed-in seller.
   const SECONDARY = [
+    { href: "archive.html", label: "Archive" },
+    { href: FOLDERS_HREF, label: "Folders" },
     { href: "seller.html", label: "Seller login", seller: true },
     { href: "admin.html", label: "Admin" }
   ];
@@ -255,7 +256,7 @@
   }
 
   function linkHTML(item, active) {
-    const isActive = item.href.split("?")[0] === active && !(item.label === "Shop" && document.body.dataset.landing === "building");
+    const isActive = item.href.split("?")[0] === active && !(item.label === "Shop" && ["building", "home"].includes(document.body.dataset.landing));
     const seller = item.seller ? " data-seller-link" : "";
     return `<a href="${item.href}"${isActive ? ' class="is-active" aria-current="page"' : ""}${seller}>${item.label}</a>`;
   }
@@ -267,30 +268,13 @@
     const inner = header && header.querySelector(".site-header__inner");
     if (!header || !inner) return;
 
-    // The folder-desktop homepage (index.html) gets a stripped header: the
-    // logo, and on the right the links that do not belong to a folder. It IS
-    // the homepage, so there is no separate "Home" link.
-    if (header.dataset.variant === "minimal") {
-      const homeLinks = SECONDARY;
-      inner.innerHTML = `
-        <a class="site-logo" href="index.html"><img src="${logo}" alt="poda" /></a>
-        <nav class="site-header__utility site-header__utility--home" aria-label="More from poda">
-          ${homeLinks.map(i => linkHTML(i, active)).join("")}
-        </nav>
-      `;
-      return;
-    }
-
     inner.innerHTML = `
       <a class="site-logo" href="index.html"><img src="${logo}" alt="poda" /></a>
       <nav class="site-nav" aria-label="Primary">
         ${PRIMARY.map(i => linkHTML(i, active)).join("")}
-        <a class="site-nav__folders" href="${FOLDERS_HREF}">Folders</a>
-        <a class="site-nav__seller" href="seller.html" data-seller-link>Seller login</a>
+
       </nav>
       <div class="site-header__utility">
-        <a class="site-header__folders" href="${FOLDERS_HREF}">Folders</a>
-        ${SECONDARY.map(i => linkHTML(i, active)).join("")}
         <button type="button" class="site-header__menu" id="navToggle" aria-label="Open menu" aria-expanded="false">Menu</button>
       </div>
     `;
@@ -337,7 +321,7 @@
     if (footer.dataset.variant === "minimal") {
       footer.innerHTML = `
         <nav class="footer-links footer-links--standalone" aria-label="Footer">
-          <a href="${SELL.href}">${SELL.label}</a>
+          ${[SELL, ...SECONDARY, ...FOOTER_EXTRA].map(i => `<a href="${i.href}"${i.seller ? " data-seller-link" : ""}>${i.label}</a>`).join("")}
           ${SOCIAL.map(s => `<a href="${s.href}" target="_blank" rel="noopener">${s.label} ↗</a>`).join("")}
         </nav>
       `;
@@ -348,7 +332,7 @@
       <div class="footer-top">
         <div class="footer-brand-block">
           <img class="footer-brand" src="logo-blue.png" alt="poda" />
-          <span class="footer-tag">Selective retail / market intelligence</span>
+          <span class="footer-tag">Curated clothing</span>
           <span class="footer-tag">New York + Washington, DC + Los Angeles</span>
         </div>
         <nav class="footer-nav" aria-label="Footer">
@@ -359,7 +343,7 @@
         </nav>
       </div>
       <div class="footer-signup">
-        <span class="footer-tag">Sign up to hear about the next drop &amp; updates</span>
+        <span class="footer-tag">Sign up for new arrivals &amp; notes</span>
         <div data-poda-subscribe="footer"></div>
       </div>
       <div class="footer-bottom">

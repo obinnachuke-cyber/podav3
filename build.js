@@ -81,8 +81,7 @@ const INCLUDE = [
   "shell.js",
   "folders.js",
   "lookbook.js",
-  "edit.js",
-  "edits.js", // admin: personal shopping requests
+  // Personal shopping requests are paused; source remains in the repository.
   "study.js",
   "submit.js",
   "apply.js",

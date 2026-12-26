@@ -156,7 +156,7 @@
             <h2 class="pb-title">${esc(folderName(r))}${r.title ? `: ${esc(r.title)}` : ""}</h2>
           </div>
         </div>
-        <p class="rel-note">Accepted pieces that are not hidden by their seller. Click a card to pick it. Picking does not publish anything: the drop time does.</p>
+        <p class="rel-note">Accepted pieces that are not hidden by their seller. Click a card to pick it. Approved pieces placed in a public folder appear in Shop immediately. Draft folders stay private.</p>
 
         <div class="pb-filters" role="search">
           <input type="search" class="pb-search" data-pb-f="q" placeholder="Search brand, title, seller, size…" aria-label="Search pieces" />

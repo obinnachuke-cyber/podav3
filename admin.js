@@ -371,7 +371,6 @@ function renderCurrentView() {
     release:   () => window.PodaRelease.renderCurrent(),
     releases:  () => window.PodaRelease.renderAll(),
     index:     () => window.PodaRelease.renderIndex(),
-    edits:     () => window.PodaEdits.render(),
     dashboard: () => window.PodaDashboard.render(),
     supply:   () => window.PodaRelease.renderSupply(),
     subscribers: () => window.PodaRelease.renderSubscribersArea(),
@@ -1539,6 +1538,14 @@ async function startApp() {
     window.PodaDB.getSubscribers ? window.PodaDB.getSubscribers().catch(() => []) : Promise.resolve([]),
     window.PodaMarketplace ? window.PodaMarketplace.getSuppliers().catch(() => []) : Promise.resolve([])
   ]);
+  // Convert already-public folders to always-on shopping using admin RLS.
+  // Draft and archived releases are not touched.
+  try {
+    if (window.PodaMarketplace) await window.PodaMarketplace.enableAlwaysOnShop();
+  } catch (error) {
+    console.warn("Could not enable always-on Shop:", error);
+    window.PodaShopMigrationError = error.message || "Could not update public folders.";
+  }
   // Straight into the release being prepared.
   setView("release");
 }
@@ -2254,7 +2261,7 @@ ${note.coverImage ? `<tr><td style="padding:0 28px 20px;"><img src="${escapeHTML
 ${note.emailPreviewText ? `<tr><td style="padding:0 28px 20px;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#666666;">${escapeHTML(note.emailPreviewText)}</td></tr>` : ""}
 <tr><td style="padding:0 28px 28px;">${bodyHtml}</td></tr>
 <tr><td style="padding:20px 28px;border-top:1px solid #26262a;font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.08em;color:#999790;">
-poda &mdash; selective retail / market intelligence<br /><a href="#" style="color:#999790;">Unsubscribe (preview)</a>
+poda &mdash; curated clothing<br /><a href="#" style="color:#999790;">Unsubscribe (preview)</a>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -4199,7 +4206,7 @@ async function approvePrice(id) {
    (folder_updates.published; notes/studies keep their own status).
    ============================================================ */
 let currentEditId = null;
-const EDIT_STATUSES = ["draft", "scheduled", "live", "archived"];
+const EDIT_STATUSES = ["draft", "live", "archived"];
 
 async function renderEdits() {
   adminMain.innerHTML = `<p class="admin-empty">Loading…</p>`;
@@ -4211,7 +4218,6 @@ async function renderEdits() {
       <td class="cell-mono">${escapeHTML(e.number ?? "—")}</td>
       <td class="cell-strong">${escapeHTML(e.title)}</td>
       <td><span class="badge">${escapeHTML(e.status)}</span></td>
-      <td>${escapeHTML(e.publish_at || "—")}</td>
       <td><button type="button" class="btn" data-edit-open="${escapeHTML(e.id)}">Open</button></td>
     </tr>
   `).join("");
@@ -4225,7 +4231,7 @@ async function renderEdits() {
     ${edits.length === 0
       ? `<p class="admin-empty">No release folders yet.</p>`
       : `<div class="table-wrap"><table class="admin-table">
-          <thead><tr><th>No.</th><th>Title</th><th>Status</th><th>Publish date</th><th></th></tr></thead>
+          <thead><tr><th>No.</th><th>Title</th><th>Status</th><th></th></tr></thead>
           <tbody>${rows}</tbody></table></div>`}
   `;
 }
@@ -4314,20 +4320,18 @@ async function renderEditBuilder(editId) {
       <button type="button" class="btn" data-back-to-edits>← Edits</button>
       <span class="section-bar__title">${escapeHTML(edit.title)}</span>
       <select data-edit-status-for="${escapeHTML(edit.id)}" style="margin-left:auto;">
-        ${EDIT_STATUSES.map(s => `<option value="${s}"${s === edit.status ? " selected" : ""}>${s}</option>`).join("")}
+        ${EDIT_STATUSES.map(s => `<option value="${s}"${s === (edit.status === "scheduled" ? "live" : edit.status) ? " selected" : ""}>${s}</option>`).join("")}
       </select>
     </div>
     <p style="font-size:12px;color:var(--text-dim);margin:0 0 20px;">
-      'draft' keeps the folder private. 'scheduled' opens it on the public site so it can fill up over the
-      folder journal (notes, imagery, updates and eligible product previews appear as you add them). 'live' opens
-      the actual Shop. 'archived' keeps a finished folder browsable.
+      Draft folders stay private. Live folders make approved, available products eligible for Shop immediately.
+      Archived folders remain browsable but leave the current Shop.
     </p>
 
     <form class="form-card" id="editDetailsForm" novalidate style="margin-bottom:28px;">
       <div class="section-bar"><span class="section-bar__title">Folder details</span></div>
       <div class="field-grid">
         ${textField("Folder number", "number", edit.number ?? "", { id: "editNumber", placeholder: "e.g. 4 → shows as Folder 004" })}
-        ${textField("Drop date", "publish_at", toLocalInputValue(edit.publish_at), { id: "editPublishAt", type: "datetime-local" })}
         ${textField("Title", "title", edit.title, { id: "editTitle", full: true })}
         ${textareaField("Standfirst — one or two sentences", "standfirst", edit.standfirst)}
       </div>
@@ -4389,13 +4393,11 @@ async function saveEditDetails() {
   const title = val("title");
   if (!title) { alert("A folder needs a title."); return; }
 
-  const publishRaw = val("publish_at");
   try {
     await window.PodaMarketplace.updateEdit(currentEditId, {
       number,
       title,
-      standfirst: val("standfirst"),
-      publish_at: publishRaw ? new Date(publishRaw).toISOString() : ""
+      standfirst: val("standfirst")
     });
   } catch (e) { alert(e.message || "Could not save the folder details."); return; }
   renderEditBuilder(currentEditId);

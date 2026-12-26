@@ -87,23 +87,12 @@
     return Number.isFinite(server) ? server - Date.now() : 0;
   }
 
-  // Release lifecycle in visitor-facing words.
+  // All public, unarchived folders participate in the same storefront.
   function stateInfo(folder) {
-    if (folder.status === "archived") return { mod: "closed", label: "Closed" };
-    if (folder.drop_open) {
-      return folder.is_shop
-        ? { mod: "live", label: "In Shop now" }
-        : { mod: "closed", label: "Dropped" };
-    }
-    const due = folder.publish_at ? Date.parse(folder.publish_at) : NaN;
-    if (Number.isFinite(due)) return { mod: "open", label: `Open · drop ${fmtDate(folder.publish_at)}` };
-    return { mod: "open", label: "Open" };
+    return folder.status === "archived" ? { mod: "closed", label: "Archived" } : { mod: "live", label: "In Shop" };
   }
 
-  // Past = archived, or dropped and since replaced in Shop by a newer drop.
-  function isPast(folder) {
-    return folder.status === "archived" || (folder.drop_open && !folder.is_shop);
-  }
+  function isPast(folder) { return folder.status === "archived"; }
 
   /* —— "New material" tracking. A single localStorage map of
      key → last-opened time (key is a folder id, "inbox" or "shop"). Storage
@@ -277,11 +266,10 @@
     if (el && text) el.textContent = text;
   }
 
-  // The next drop still to come: open, scheduled for a future moment.
-  function pickUpcoming(folders, nowMs) {
-    return folders
-      .filter(f => !f.drop_open && f.status !== "archived" && f.publish_at && Date.parse(f.publish_at) > nowMs)
-      .sort((a, b) => Date.parse(a.publish_at) - Date.parse(b.publish_at))[0] || null;
+  function pickCurrentFolder(folders) {
+    return (folders || []).filter(f => f.status === "scheduled" || f.status === "live")
+      .sort((a,b) => (b.number ?? -1) - (a.number ?? -1) ||
+        (Date.parse(b.created_at || "") || 0) - (Date.parse(a.created_at || "") || 0))[0] || null;
   }
 
   /* ============================================================
@@ -303,12 +291,8 @@
     }
 
     const seen = readSeen();
-    const shop = folders.find(f => f.is_shop) || null;
-    const upcoming = pickUpcoming(folders, Date.now() + clockSkew(folders));
-
-    setSub(tile("shop"), shop
-      ? `${folderName(shop)} · In Shop now`
-      : upcoming ? `Next drop ${fmtDate(upcoming.publish_at)}` : "Opening soon");
+    const shop = pickCurrentFolder(folders);
+    setSub(tile("shop"), shop ? "Available pieces" : "New pieces soon");
     setUnread(tile("shop"), isShopUnread(shop, seen));
 
     const past = folders.filter(isPast).length;
@@ -332,7 +316,7 @@
     }
     mount.innerHTML = folders.length
       ? folders.map(folderTile).join("")
-      : `<p class="status-message">Nothing archived yet. Finished releases are kept here, complete with their writing, imagery and drop.</p>`;
+      : `<p class="status-message">Nothing archived yet. Past folders are kept here, complete with their writing, imagery and products.</p>`;
   }
 
   /* ============================================================
@@ -411,21 +395,6 @@
     return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
-  // An Index tile or the line above the grid: a mail to poda about an item that
-  // is not poda's own. Without an address it falls back to Instagram.
-  function indexInquiryHref(folder, study) {
-    const email = window.PODA_CONTACT_EMAIL || "";
-    if (!email) return `https://instagram.com/${window.PODA_INSTAGRAM || "podacapital"}`;
-    const handle = study ? String(study.instagram || "").replace(/^@+/, "") : "";
-    const name = study ? (handle ? "@" + handle : (study.title || "an item")) : "";
-    const link = study && study.kind && study.slug ? `${window.location.origin}/index/${encodeURIComponent(study.slug)}` : "";
-    const subject = `poda — ${folderName(folder)} Index${name ? ": " + name : ""}`;
-    const body = study
-      ? `Hi poda,\n\nI saw this in the Index for ${folderName(folder)}:\n• ${name}\n${link ? "• " + link + "\n" : ""}\nCan you tell me more, or help me find it?\n\nThanks!`
-      : `Hi poda,\n\nI have a question about ${folderName(folder)} and its Index.\n\nThanks!`;
-    return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }
-
   // The pieces on the page, by product id, so a click on a card can open its
   // detail view. Filled in as the cards are drawn.
   const PIECES = new Map();
@@ -495,34 +464,12 @@
       </article>`;
   }
 
-  // The drop is the culmination: until the database says it is open the
-  // products are not returned at all, so this only renders what it was given.
+  // Legacy folder display and admin preview use the same catalog cards.
   function dropSection(folder, products, opts) {
     const preview = opts && opts.preview;
-    if (preview) {
-      const when = folder.publish_at ? `at ${fmtDrop(folder)}` : "when a drop is scheduled";
-      return `
-        <p class="folder-banner">Preview — these products are private and appear in Shop ${esc(when)}.</p>
-        ${products.length
-          ? `<div class="items-grid">${products.map(p => productCard(folder, p, opts)).join("")}</div>`
-          : `<p class="status-message">No products selected yet.</p>`}`;
-    }
-    if (folder.drop_open) {
-      return products.length
-        ? `<div class="items-grid">${products.map(p => productCard(folder, p)).join("")}</div>`
-        : `<p class="status-message">The drop is live — pieces are being placed.</p>`;
-    }
-    if (folder.status === "archived") {
-      return `<p class="folder-locked">This release is closed. Its drop never opened.</p>`;
-    }
-    const when = folder.publish_at
-      ? `The drop opens ${fmtDrop(folder)}.`
-      : "The drop date hasn't been set yet.";
-    return `
-      <div class="folder-locked">
-        <span class="folder-locked__label">Locked</span>
-        <p>${esc(when)} Pieces from invited sellers, brands, boutiques and private closets will appear in Shop.</p>
-      </div>`;
+    if (preview) return `<p class="folder-banner">Private preview. Approved pieces appear in Shop when the folder is published.</p>${products.length ? `<div class="items-grid">${products.map(p => productCard(folder, p, opts)).join("")}</div>` : `<p class="status-message">No products selected yet.</p>`}`;
+    return products.length ? `<div class="items-grid">${products.map(p => productCard(folder, p)).join("")}</div>` :
+      `<p class="status-message">No pieces available right now. <a href="/?view=shop">Visit Shop →</a></p>`;
   }
 
   function section(id, number, title, bodyHTML, countText) {
@@ -572,7 +519,7 @@
     ).join("");
 
     const justOpened = parts.length === 1 && state.mod === "open" && !preview
-      ? `<p class="status-message">This release was just opened. Material arrives over the next two weeks — check back.</p>`
+      ? `<p class="status-message">This release was just opened. New material will appear here.</p>`
       : "";
 
     mount.innerHTML = `
@@ -633,7 +580,7 @@
 
     // Light up the header link this release belongs to: Shop while it is in
     // Shop, Archive once it is past. A release still being built lights none.
-    markNavSection(folder.drop_open && folder.is_shop ? "index.html?view=shop" : isPast(folder) ? "archive.html" : "");
+    markNavSection(isPast(folder) ? "" : "index.html?view=shop");
 
     document.title = `${folderName(folder)} — ${folder.title} — poda`;
     let content = { notes: [], studies: [], updates: [], products: [] };
@@ -643,13 +590,13 @@
     // The same layouts as the homepage: a folder with an open drop shows the
     // drop and a Feed (live if it is in Shop, past if not); a folder whose drop
     // has not opened shows the countdown and the feed.
-    const isPastFolder = folder.status === "archived" || (folder.drop_open && !folder.is_shop);
+    const isPastFolder = isPast(folder);
     const back = isPastFolder
       ? `<a class="folder-page__back" href="archive.html">← Archive</a>`
       : `<a class="folder-page__back" href="index.html">← Home</a>`;
     bindFeedUI(mount);
-    if (folder.drop_open) {
-      mount.innerHTML = liveFolderHTML(folder, content, { kind: folder.is_shop ? "live" : "past", back });
+    if (isPastFolder && folder.drop_open) {
+      mount.innerHTML = liveFolderHTML(folder, content, { kind: "past", back });
       markSeen(folder.id);
       openPieceFromUrl();
     } else {
@@ -948,7 +895,6 @@
             ${s.framing ? `<p class="study-card__framing">${esc(s.framing)}</p>` : ""}
           </div>
         </a>
-        <a class="ff-inq" href="${esc(indexInquiryHref(folder, s))}">Inquire →</a>
       </div>`;
   }
 
@@ -1032,7 +978,7 @@
       <div class="ed-index__info"><a class="ed-index__name" href="${href}">${esc(name)}</a>${editorialStamp(e.iso)}</div>
       ${s.framing ? `<p class="ed-framing">${esc(s.framing)}</p>` : ""}
       ${caption ? `<p class="ed-caption">${esc(caption)}</p>` : ""}
-      <div class="ed-index__links"><a class="ed-inquire" href="${esc(indexInquiryHref(folder, s))}"><span aria-hidden="true" class="ed-search"></span> inquire</a>${images.length > shown.length ? `<a class="ed-link" href="${href}">+${images.length - shown.length} images →</a>` : ""}</div>
+      ${images.length > shown.length ? `<div class="ed-index__links"><a class="ed-link" href="${href}">+${images.length - shown.length} images →</a></div>` : ""}
     </article>`;
   }
 
@@ -1235,52 +1181,6 @@
     });
   }
 
-  // A small timer for the top right of a building folder. Nothing at all
-  // until a drop date is set: the page is not the drop yet.
-  function timerHTML(folder, closed) {
-    if (closed) {
-      return `<div class="ff-timer"><span class="ff-timer__lb">Closed · the drop never opened</span></div>`;
-    }
-    if (!folder.publish_at) return "";
-    const cell = (unit, label) => `<b data-u="${unit}">00</b>${label}`;
-    return `
-      <div class="ff-timer" data-cd="${esc(folder.publish_at)}" role="timer" aria-label="Time until the drop opens">
-        <span class="ff-timer__lb">Drops ${esc(fmtDrop(folder))}</span>
-        <span class="ff-timer__n">${cell("d", "d")} ${cell("h", "h")} ${cell("m", "m")} ${cell("s", "s")}</span>
-      </div>`;
-  }
-
-  function startCountdown(root, skew) {
-    const el = root.querySelector("[data-cd]");
-    if (!el) return;
-    const target = Date.parse(el.dataset.cd);
-    if (!Number.isFinite(target)) return;
-    const set = (unit, value) => {
-      const node = el.querySelector(`[data-u="${unit}"]`);
-      if (node) node.textContent = pad(value, 2);
-    };
-    let timer = null;
-    // Only reload if the visitor actually watches the timer reach zero. A page
-    // that loads already at zero must not reload itself in a loop while the
-    // database catches up.
-    const watching = target - (Date.now() + skew) > 0;
-    const tick = () => {
-      const ms = target - (Date.now() + skew);
-      const s = Math.max(0, Math.floor(ms / 1000));
-      set("d", Math.floor(s / 86400));
-      set("h", Math.floor((s % 86400) / 3600));
-      set("m", Math.floor((s % 3600) / 60));
-      set("s", s % 60);
-      if (ms <= 0) {
-        clearInterval(timer);
-        // The drop is due: reload a moment later, when the database has opened it.
-        if (watching) setTimeout(() => window.location.reload(), 1500);
-      }
-    };
-    tick();
-    timer = setInterval(tick, 1000);
-  }
-
   // A short line from a post, for the Feed bar.
   function entrySnippet(e) {
     const text = e.update ? e.update.body : e.note ? e.note.title : e.study ? e.study.title : "";
@@ -1416,13 +1316,12 @@
 
   function buildingFolderHTML(folder, content, opts) {
     const o = opts || {};
-    const closed = folder.status === "archived" && !folder.drop_open;
+    const closed = folder.status === "archived";
     const entries = buildEditorialFeed(content, folder);
     return `
       <div class="ff-root" data-ff-root>
         <article class="folder-page ff-page ff-page--building">
           ${o.back || ""}
-          ${folder.drop_open || o.preview ? "" : timerHTML(folder, closed)}
           ${o.landing ? groundFloorBannerHTML() : `
           <header class="ff-head ff-head--b">
             <div class="ff-head__row">
@@ -1443,8 +1342,6 @@
     const signup = mount.querySelector("[data-ff-signup]");
     if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "folder-" + folder.id, compact: true, button: "notify me →" });
     bindFeedUI(mount);
-    startCountdown(mount, skew);
-    if (window.PodaEdit) window.PodaEdit.mount();
     startLookingSwap(mount);
     mountGroundFloorBanner(mount);
     markSeen(folder.id);
@@ -1519,16 +1416,6 @@
     let lastLoad = 0;
     bindFeedUI(mount);
 
-    function upcomingNotice(upcoming) {
-      if (!upcoming) return "";
-      return `
-        <p class="shop-next">
-          <span class="folder-locked__label">Next drop</span>
-          ${esc(folderName(upcoming))} — ${esc(upcoming.title)} · ${esc(fmtDrop(upcoming))}
-          · <a class="product-link" href="folder.html?id=${encodeURIComponent(upcoming.id)}">See the folder →</a>
-        </p>`;
-    }
-
     // Nothing is live: a blank page with one square card in the middle, laid
     // out like the How it works card, and a slot for the notification list.
     function emptyShopHTML() {
@@ -1545,7 +1432,7 @@
         </article>`;
     }
 
-    function render(shop, upcoming, content, folders, catalogComplete) {
+    function render(shop, content, folders, catalogComplete) {
       document.body.classList.toggle("shop-empty-page", !shop || !content.products.length);
       // The page name, small and grey, like the other pages.
       const pageName = `<h1 class="page-name shop-name">Shop</h1>`;
@@ -1574,15 +1461,7 @@
     // The loading screen on index.html lifts once the first view is drawn.
     function landed() { if (window.__landingReady) window.__landingReady(); }
 
-    function schedule(upcoming, skew) {
-      clearTimeout(timer);
-      if (!upcoming) { timer = setTimeout(load, 60000); return; }
-      // Server time of the drop minus server "now" = how long to wait, whatever
-      // this browser's clock says. +750ms so we ask just after it opens.
-      const wait = Date.parse(upcoming.publish_at) - (Date.now() + skew) + 750;
-      const delay = wait > 0 ? Math.min(wait, MAX_TIMEOUT) : 3000; // boundary: retry shortly
-      timer = setTimeout(load, Math.min(delay, 60000));
-    }
+    function scheduleRefresh() { clearTimeout(timer); timer = setTimeout(load, 60000); }
 
     async function load() {
       clearTimeout(timer);
@@ -1599,13 +1478,11 @@
         return;
       }
       lastLoad = Date.now();
-      const skew = clockSkew(folders);
       const active = (folders || []).filter(f => f.status === "live" || f.status === "scheduled");
       // The current editorial folder may already have pieces in Shop, even
       // if its old scheduled drop has not occurred. Active releases share
       // the storefront; archived/draft placements are excluded.
-      const shop = pickBuilding(active, Date.now() + skew) || active.find(f => f.is_shop) || active[0] || null;
-      const upcoming = pickUpcoming(active, Date.now() + skew);
+      const shop = pickCurrentFolder(active);
       const [content, catalog] = await Promise.all([
         shop ? market().getPublicFolderContent(shop.id) : Promise.resolve({ notes: [], studies: [], updates: [], products: [] }),
         market().getShopProducts(active)
@@ -1629,18 +1506,18 @@
       // A visitor reading the Feed should not have it closed under them by a
       // background refresh: keep the open panel until they close it.
       if (shop && mount.dataset.shopId === shop.id && (mount.querySelector(".ff-panel:not([hidden])") || document.querySelector("#pieceDetail:not([hidden])"))) {
-        schedule(upcoming, skew);
+        scheduleRefresh();
         return;
       }
       const currentFilter = mount.querySelector(".ff-dflt button[aria-pressed='true']")?.dataset.df;
-      render(shop, upcoming, content, folders, catalog.complete);
+      render(shop, content, folders, catalog.complete);
       if (currentFilter && currentFilter !== "all") {
         const button = [...mount.querySelectorAll(".ff-dflt button[data-df]")].find(b => b.dataset.df === currentFilter);
         if (button) button.click();
       }
       mount.dataset.shopId = shop ? shop.id : "";
       if (shop) markSeen("shop");
-      schedule(upcoming, skew);
+      scheduleRefresh();
     }
 
     // A tab left open in the background may have slept through the drop.
@@ -1651,21 +1528,7 @@
     load();
   }
 
-  // The release being built: opened to the public, not yet dropped, not
-  // archived. A scheduled drop wins, soonest first; otherwise the newest.
-  // Drafts never reach this list, because the public view does not return them.
-  function pickBuilding(folders, nowMs) {
-    const open = (folders || []).filter(f => f.status !== "archived" && !f.drop_open);
-    const scheduled = open
-      .filter(f => f.publish_at && Date.parse(f.publish_at) > nowMs)
-      .sort((a, b) => Date.parse(a.publish_at) - Date.parse(b.publish_at));
-    return scheduled[0] || open[0] || null;
-  }
-
-  // The release being built, shown as the homepage: a countdown to the drop,
-  // sealed tiles where the products will be, and the feed as the page. The
-  // products themselves stay locked until the database opens the drop; the
-  // countdown reloads the page at that moment so it flips to Shop.
+  // The newest public folder is the homepage journal.
   async function bootBuilding(mount, folder, folders) {
     document.title = `${folderName(folder)} — ${folder.title} — poda`;
     let content = { notes: [], studies: [], updates: [], products: [] };
@@ -1702,11 +1565,10 @@
     }
     // The root stays editorial even when the drop opens; Shop remains its
     // own destination. Prefer an open building folder, then the current drop.
-    const shopFolder = (folders || []).find(f => f.is_shop) || null;
     const showShop = forceShop && !forceHome;
     const building = (showShop || forceHome || !buildingEl)
       ? null
-      : (pickBuilding(folders, Date.now() + clockSkew(folders)) || shopFolder);
+      : pickCurrentFolder(folders);
     const showBuilding = !!building;
     const showHome = !showShop && !showBuilding;
 
@@ -1741,15 +1603,6 @@
     if (folders) bootHome(document.getElementById("homeFolders"));
     if (window.__landingReady) window.__landingReady();
 
-    // Waiting on a scheduled drop: reload at the drop moment, by the server's
-    // clock, so a visitor on the folder homepage lands on the Shop.
-    if (folders) {
-      const upcoming = pickUpcoming(folders, Date.now() + clockSkew(folders));
-      if (upcoming) {
-        const wait = Date.parse(upcoming.publish_at) - (Date.now() + clockSkew(folders)) + 1500;
-        if (wait > 0) setTimeout(() => window.location.reload(), Math.min(wait, MAX_TIMEOUT));
-      }
-    }
   }
 
   /* —— Boot —— */
@@ -2173,7 +2026,7 @@
      the link opens as before. Once saved on this device it is not asked again.
      ============================================================ */
   const INQ_KEY = "poda:inquiryEmail";
-  const INQ_LINK = "a.folder-inquire, a.ff-inq";
+  const INQ_LINK = "a.folder-inquire";
 
   function savedInquiryEmail() {
     try { return localStorage.getItem(INQ_KEY) || ""; } catch (e) { return ""; }
