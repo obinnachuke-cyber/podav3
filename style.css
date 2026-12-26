@@ -5146,3 +5146,12 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
 .idx-folder__art { width: calc((50% - 8px) * 1.5); transition: transform .25s ease; }
 .idx-folder__front { transform: none; }
 @media (max-width: 700px) { .idx-folder { transform: none; } }
+
+/* Line the folder up with the photos beside it: its box is exactly one photo (same width, same
+   4:5 height), the folder is drawn 1.5x inside it with its middle on the photo's middle, and the
+   name sits where the other captions sit. Scaling does not change layout, so rows stay level. */
+.idx-folder__art { width: calc((100% - 16px) / 2); aspect-ratio: 4 / 5; margin: 0 auto; transform: scale(1.5); transform-origin: 50% 50%; }
+.idx-folder:hover .idx-folder__art, .idx-folder:focus-visible .idx-folder__art { transform: scale(1.5) translateY(-4px); }
+.idx-folder__back { top: 24%; bottom: 26%; }
+.idx-folder__front { top: 21%; }
+.idx-folder__name { margin-top: -3px; font-size: 11px; line-height: 1.4; }
