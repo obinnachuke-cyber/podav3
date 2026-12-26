@@ -4435,8 +4435,9 @@ html.pd-lock { overflow: hidden; }
 .pd-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .pd-track::-webkit-scrollbar { display: none; }
 .pd-track:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.pd-slide { position: relative; flex: 0 0 100%; aspect-ratio: 3 / 4; scroll-snap-align: center; background: var(--image-bg); }
-.pd-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pd-slide { position: relative; flex: 0 0 100%; aspect-ratio: 4 / 5; scroll-snap-align: center; background: var(--image-bg); }
+/* contain: the whole garment always shows, never cropped by the frame */
+.pd-slide img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pd-slide--empty { display: grid; place-items: center; font-family: var(--font-serif); font-size: 1.6rem; font-weight: 600; color: var(--text-faint); }
 .pd-count {
   position: absolute;
@@ -4493,7 +4494,7 @@ html.pd-lock { overflow: hidden; }
   .pd-root { align-items: center; padding: 4vh 4vw; }
   .pd { flex-direction: row; max-width: 1040px; max-height: 92vh; overflow: hidden; }
   .pd-gallery { flex: 0 0 52%; }
-  .pd-slide { aspect-ratio: auto; height: min(80vh, 720px); }
+  .pd-slide { aspect-ratio: auto; height: min(72vh, 640px); }
   .pd-arrow { display: grid; }
   .pd-info { flex: 1; min-width: 0; padding: 40px 34px; overflow-y: auto; }
 }
