@@ -5133,3 +5133,9 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
   /* less scatter on a narrow grid, so a folder never crowds the tile below it */
   .idx-folder { transform: translate(calc(var(--dx, 0px) * .3), calc(var(--dy, 0px) * .25)) rotate(calc(var(--rot, 0deg) * .5)); }
 }
+
+/* A folder takes the place of two entries side by side. The folder itself stays one entry wide,
+   centred in that double slot. Dense flow lets the next entry fill a gap if a folder lands in the last column. */
+#lookbookGrid.study-grid { grid-auto-flow: dense; }
+.idx-folder { grid-column: span 2; text-align: center; }
+.idx-folder__art { width: calc(50% - 8px); margin: 0 auto; }
