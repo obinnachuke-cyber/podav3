@@ -77,19 +77,19 @@
     return `--dx:${Math.round(f(0) * 28)}px;--dy:${Math.round(f(7) * 24)}px;--rot:${(f(14) * 4).toFixed(1)}deg`;
   }
 
+  // A folder is named like a file with no extension: lowercase, no spaces ("Jil Sander" reads jilsander).
+  function folderName(folder) {
+    return String(folder.title || "folder").toLowerCase().replace(/[^a-z0-9]+/g, "") || "folder";
+  }
+
   function folderTile(folder, members) {
-    const peek = members.slice(0, 3).map((m, i) => {
-      const url = m.coverImage || (Array.isArray(m.images) && m.images[0]) || "";
-      return url ? `<img class="idx-folder__peek idx-folder__peek--${i}" src="${esc(url)}" alt="" loading="lazy" decoding="async" />` : "";
-    }).join("");
     return `
       <button type="button" class="idx-folder" data-folder="${esc(folder.id)}" style="${scatter(folder.id)}" aria-haspopup="dialog">
         <span class="idx-folder__art" aria-hidden="true">
-          ${peek}
           <span class="idx-folder__back"></span>
           <span class="idx-folder__front"></span>
         </span>
-        <span class="idx-folder__name">${esc(folder.title || "Folder")}</span>
+        <span class="idx-folder__name">${esc(folderName(folder))}</span>
         <span class="idx-folder__count">${members.length} ${members.length === 1 ? "pick" : "picks"}</span>
       </button>`;
   }
@@ -113,7 +113,7 @@
     windowEl.innerHTML = `
       <div class="idx-win" role="dialog" aria-modal="true" aria-label="${esc(folder.title || "Folder")}">
         <div class="idx-win__bar">
-          <span class="idx-win__title">${esc(folder.title || "Folder")}</span>
+          <span class="idx-win__title">${esc(folderName(folder))}</span>
           <span class="idx-win__count">${members.length} ${members.length === 1 ? "pick" : "picks"}</span>
           <button type="button" class="idx-win__close" data-win-close aria-label="Close">✕</button>
         </div>
