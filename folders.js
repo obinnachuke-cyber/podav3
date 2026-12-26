@@ -486,7 +486,7 @@
           </div>
           <h3 class="catalog-card__name"${openAttrs}>${esc(product.title || "Untitled")}</h3>
           ${details ? `<p class="catalog-card__details">${esc(details)}</p>` : ""}
-          ${available && !preview ? (checkoutOn() && product.product_id ? `
+          ${available && !preview ? (checkoutOn() && product.product_id && product.checkout_allowed !== false ? `
           <div class="catalog-card__actions">
             <button type="button" class="folder-buy" data-buy="${esc(product.product_id)}">Buy →</button>
             <a class="product-link folder-inquire" href="${esc(inquiryHref(folder, product))}">Ask a question</a>
@@ -1314,7 +1314,7 @@
     const availOf = p => p.availability || (p.is_available ? "available" : "unavailable");
     const left = products.filter(p => availOf(p) === "available").length;
     const sold = products.filter(p => availOf(p) === "sold").length;
-    const opened = fmtOpened(folder);
+    const opened = folder.drop_open ? fmtOpened(folder) : "";
     const meta = [
       opened ? `Opened ${opened}` : "",
       products.length ? `${products.length} piece${products.length === 1 ? "" : "s"}` : ""
@@ -1339,8 +1339,8 @@
               <button type="button" data-df="sold" aria-pressed="false">Sold ${sold}</button>
               <span class="ff-left">${left} of ${products.length} left</span>
             </div>
-            <div class="items-grid">${products.map(p => productCard(folder, p)).join("")}</div>`
-              : `<p class="status-message">The drop is live — pieces are being placed.</p>`}
+            <div class="items-grid">${products.map(p => productCard((o.folderById && o.folderById.get(p.edit_id)) || folder, p)).join("")}</div>`
+              : `<p class="status-message">No pieces available right now.</p>`}
           </section>
           ${o.afterDrop || ""}
           ${o.footer || ""}
@@ -1366,7 +1366,7 @@
     return `
       <section class="ff-ground" aria-labelledby="groundFloorTitle">
         <div class="ff-ground__media">
-          <video class="ff-ground__video" data-ground-video muted loop playsinline preload="metadata"
+          <video class="ff-ground__video" data-ground-video muted loop playsinline webkit-playsinline ${window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "" : "autoplay"} preload="auto"
             disablepictureinpicture disableremoteplayback width="814" height="560"
             poster="/assets/ground-floor/ground-floor-poster.jpg" aria-label="Ground Floor visual film">
             <source src="/assets/ground-floor/ground-floor-v3.mp4" type="video/mp4">
@@ -1379,8 +1379,39 @@
   function mountGroundFloorBanner(mount) {
     const video = mount.querySelector("[data-ground-video]");
     if (!video) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    video.defaultMuted = true;
     video.muted = true;
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) video.play().catch(() => {});
+    video.playsInline = true;
+    video.autoplay = !reduced.matches;
+    // iOS in particular needs an inline, default-muted autoplay video. If
+    // playback was blocked while loading, try again once it's visible and
+    // on the first normal touch/keyboard interaction (no player controls).
+    const play = () => {
+      if (!video.isConnected || reduced.matches || document.visibilityState === "hidden" || !video.paused) return;
+      try { const result = video.play(); if (result && result.catch) result.catch(() => {}); }
+      catch (_) { /* some mobile policies require a gesture */ }
+    };
+    const gesture = () => {
+      if (!video.isConnected || !video.paused) { removeGesture(); return; }
+      play();
+    };
+    const removeGesture = () => {
+      document.removeEventListener("touchend", gesture);
+      document.removeEventListener("pointerup", gesture);
+      document.removeEventListener("keydown", gesture);
+    };
+    video.addEventListener("playing", removeGesture, { once: true });
+    video.addEventListener("loadedmetadata", play, { once: true });
+    video.addEventListener("canplay", play, { once: true });
+    window.addEventListener("pageshow", play);
+    document.addEventListener("visibilitychange", play);
+    document.addEventListener("touchend", gesture, { passive: true });
+    document.addEventListener("pointerup", gesture, { passive: true });
+    document.addEventListener("keydown", gesture);
+    play();
+    requestAnimationFrame(play);
+    setTimeout(play, 900);
   }
 
   function buildingFolderHTML(folder, content, opts) {
@@ -1506,20 +1537,22 @@
           <div class="apply-card shop-empty__card">
             <span class="apply-tab shop-empty__tab" aria-hidden="true">poda</span>
             <div class="apply-card__body shop-empty__body">
-              <h1 class="shop-empty__line">between drops.</h1>
-              <p class="shop-empty__sub">come back soon for new items.</p>
+              <h1 class="shop-empty__line">no pieces available.</h1>
+              <p class="shop-empty__sub">check back for new pieces.</p>
               <div class="shop-empty__signup" data-shop-signup></div>
             </div>
           </div>
         </article>`;
     }
 
-    function render(shop, upcoming, content, folders) {
-      document.body.classList.toggle("shop-empty-page", !shop);
+    function render(shop, upcoming, content, folders, catalogComplete) {
+      document.body.classList.toggle("shop-empty-page", !shop || !content.products.length);
       // The page name, small and grey, like the other pages.
       const pageName = `<h1 class="page-name shop-name">Shop</h1>`;
-      if (!shop) {
-        mount.innerHTML = pageName + emptyShopHTML();
+      if (!shop || !content.products.length) {
+        mount.innerHTML = pageName + (!catalogComplete ? `<p class="status-message">Shop inventory could not load. <button type="button" data-shop-retry>Try again</button></p>` : emptyShopHTML());
+        const retry = mount.querySelector("[data-shop-retry]");
+        if (retry) retry.addEventListener("click", load);
         const signup = mount.querySelector("[data-shop-signup]");
         if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "shop-empty", compact: true });
         landed();
@@ -1530,7 +1563,8 @@
       // panel on desktop).
       mount.innerHTML = pageName + liveFolderHTML(shop, content, {
         kind: "live",
-        afterDrop: upcomingNotice(upcoming),
+        folderById: new Map((folders || []).map(f => [f.id, f])),
+        afterDrop: "",
         footer: `<p class="shop-footer"><a class="product-link" href="archive.html">Past releases →</a></p>`
       });
       openPieceFromUrl();
@@ -1542,12 +1576,12 @@
 
     function schedule(upcoming, skew) {
       clearTimeout(timer);
-      if (!upcoming) return;
+      if (!upcoming) { timer = setTimeout(load, 60000); return; }
       // Server time of the drop minus server "now" = how long to wait, whatever
       // this browser's clock says. +750ms so we ask just after it opens.
       const wait = Date.parse(upcoming.publish_at) - (Date.now() + skew) + 750;
       const delay = wait > 0 ? Math.min(wait, MAX_TIMEOUT) : 3000; // boundary: retry shortly
-      timer = setTimeout(load, delay);
+      timer = setTimeout(load, Math.min(delay, 60000));
     }
 
     async function load() {
@@ -1566,16 +1600,44 @@
       }
       lastLoad = Date.now();
       const skew = clockSkew(folders);
-      const shop = folders.find(f => f.is_shop) || null;
-      const upcoming = pickUpcoming(folders, Date.now() + skew);
-      const content = shop ? await market().getPublicFolderContent(shop.id) : { products: [] };
+      const active = (folders || []).filter(f => f.status === "live" || f.status === "scheduled");
+      // The current editorial folder may already have pieces in Shop, even
+      // if its old scheduled drop has not occurred. Active releases share
+      // the storefront; archived/draft placements are excluded.
+      const shop = pickBuilding(active, Date.now() + skew) || active.find(f => f.is_shop) || active[0] || null;
+      const upcoming = pickUpcoming(active, Date.now() + skew);
+      const [content, catalog] = await Promise.all([
+        shop ? market().getPublicFolderContent(shop.id) : Promise.resolve({ notes: [], studies: [], updates: [], products: [] }),
+        market().getShopProducts(active)
+      ]);
+      const byId = new Map();
+      const folderOrder = new Map(active.map((f, i) => [f.id, i]));
+      const availabilityRank = { available: 0, held: 1, sold: 2, unavailable: 3 };
+      // Prefer a current-folder placement, and dedupe products reused in
+      // several public folders. Keep any checkout-eligible placement usable.
+      for (const p of catalog.products) {
+        if (!p.product_id || !folderOrder.has(p.edit_id)) continue;
+        const old = byId.get(p.product_id);
+        const priority = p.edit_id === shop?.id ? -1 : folderOrder.get(p.edit_id);
+        const oldPriority = old && (old.edit_id === shop?.id ? -1 : folderOrder.get(old.edit_id));
+        if (!old || priority < oldPriority) byId.set(p.product_id, { ...p });
+        if (old && (old.checkout_allowed === true || p.checkout_allowed === true)) byId.get(p.product_id).checkout_allowed = true;
+      }
+      content.products = [...byId.values()].sort((a,b) =>
+        (availabilityRank[a.availability] ?? 3) - (availabilityRank[b.availability] ?? 3) ||
+        (folderOrder.get(a.edit_id) ?? 999) - (folderOrder.get(b.edit_id) ?? 999) || (a.position ?? 0) - (b.position ?? 0));
       // A visitor reading the Feed should not have it closed under them by a
       // background refresh: keep the open panel until they close it.
-      if (shop && mount.dataset.shopId === shop.id && mount.querySelector(".ff-panel:not([hidden])")) {
+      if (shop && mount.dataset.shopId === shop.id && (mount.querySelector(".ff-panel:not([hidden])") || document.querySelector("#pieceDetail:not([hidden])"))) {
         schedule(upcoming, skew);
         return;
       }
-      render(shop, upcoming, content, folders);
+      const currentFilter = mount.querySelector(".ff-dflt button[aria-pressed='true']")?.dataset.df;
+      render(shop, upcoming, content, folders, catalog.complete);
+      if (currentFilter && currentFilter !== "all") {
+        const button = [...mount.querySelectorAll(".ff-dflt button[data-df]")].find(b => b.dataset.df === currentFilter);
+        if (button) button.click();
+      }
       mount.dataset.shopId = shop ? shop.id : "";
       if (shop) markSeen("shop");
       schedule(upcoming, skew);
@@ -1746,7 +1808,7 @@
 
     let actions = "";
     if (available && !opts.noBuy) {
-      actions = checkoutOn() && product.product_id
+      actions = checkoutOn() && product.product_id && product.checkout_allowed !== false
         ? `<div class="catalog-card__actions pd-actions">
              <button type="button" class="folder-buy" data-buy="${esc(product.product_id)}">Buy →</button>
              <a class="product-link folder-inquire" href="${esc(inquiryHref(folder, product))}">Ask a question</a>
