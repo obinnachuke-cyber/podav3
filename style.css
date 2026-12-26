@@ -5139,3 +5139,10 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
 #lookbookGrid.study-grid { grid-auto-flow: dense; }
 .idx-folder { grid-column: span 2; text-align: center; }
 .idx-folder__art { width: calc(50% - 8px); margin: 0 auto; }
+
+/* Folders stand completely upright and are 1.3x the size of an entry. */
+.idx-folder, .idx-folder:hover, .idx-folder:focus-visible { transform: none; }
+.idx-folder:hover .idx-folder__art, .idx-folder:focus-visible .idx-folder__art { transform: translateY(-6px); }
+.idx-folder__art { width: calc((50% - 8px) * 1.3); transition: transform .25s ease; }
+.idx-folder__front { transform: none; }
+@media (max-width: 700px) { .idx-folder { transform: none; } }
