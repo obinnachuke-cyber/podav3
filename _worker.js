@@ -3189,6 +3189,101 @@ async function handleFolderProductPreviews(request, env, url) {
   } catch (_) { return json(503, { error: "Previews unavailable." }); }
 }
 
+
+/* The storefront is no longer a timed-drop landing page. Publish approved
+   placements in public, unarchived folders as a public catalog, without
+   changing the order-hold RPC or exposing other rows/fields. */
+async function handleShopProducts(request, env) {
+  if (request.method !== "GET") return json(405, { error: "Method not allowed." });
+  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY || !env.SUPABASE_SERVICE_ROLE_KEY)
+    return json(503, { error: "Shop unavailable." });
+  try {
+    const publicRows = await supabaseSelect(env, env.SUPABASE_ANON_KEY, "public_releases",
+      new URLSearchParams({ select: "id,status,drop_open", status: "in.(scheduled,live)", order: "number.desc.nullslast,created_at.desc" }).toString());
+    const folders = new Map((Array.isArray(publicRows) ? publicRows : [])
+      .filter(f => ["scheduled", "live"].includes(f.status) && UUID_RE.test(f.id))
+      .map(f => [f.id, f]));
+    if (!folders.size) return new Response(JSON.stringify({ products: [] }), {
+      headers: { "content-type": "application/json", "cache-control": "no-store" }
+    });
+    const serviceRead = async (table, params) => {
+      const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?${params}`, { headers: serviceHeaders(env) });
+      if (!res.ok) throw new Error("Shop read failed");
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error("Invalid shop response");
+      return data;
+    };
+    const rows = [];
+    const folderIds = [...folders.keys()];
+    // Limit the URL length and page through the result instead of silently
+    // cutting the storefront off at a single PostgREST page.
+    for (let j = 0; j < folderIds.length; j += 50) {
+      for (let offset = 0; ; offset += 250) {
+        const q = new URLSearchParams({
+          select: "id,edit_id,position,created_at,editorial_title,editorial_copy,hero_image_id,edits!inner(status),products!inner(id,title,brand,description,category,color,material,size,condition,condition_notes,measurements,price_cents,currency,is_unique,quantity,state,is_available,is_hidden,suppliers(type,name),product_images(id,path,position))",
+          edit_id: "in.(" + folderIds.slice(j,j+50).join(",") + ")",
+          "edits.status": "in.(scheduled,live)", "products.state": "eq.accepted",
+          "products.is_available": "eq.true", "products.is_hidden": "eq.false",
+          order: "created_at.desc,id.asc", limit: "250", offset: String(offset)
+        });
+        const page = await serviceRead("edit_placements", q);
+        rows.push(...page);
+        if (page.length < 250) break;
+      }
+    }
+    const joined = value => Array.isArray(value) ? value[0] : value;
+    const eligible = rows.filter(row => {
+      const p = joined(row.products), e = joined(row.edits);
+      return folders.has(row.edit_id) && e && ["scheduled", "live"].includes(e.status) &&
+        p && UUID_RE.test(p.id) && p.state === "accepted" && p.is_available === true &&
+        p.is_hidden === false && Number.isInteger(p.quantity) && p.quantity >= 0;
+    });
+    const ids = [...new Set(eligible.map(row => joined(row.products).id))];
+    // Holds are computed server-side; no order, buyer or seller account
+    // details are returned to a visitor.
+    const held = new Map();
+    for (let i = 0; i < ids.length; i += 50) {
+      const part = ids.slice(i,i+50);
+      for (let offset = 0; ; offset += 250) {
+        const q = new URLSearchParams({ select: "product_id", product_id: "in.(" + part.join(",") + ")",
+          status: "eq.pending", hold_expires_at: "gt." + new Date().toISOString(),
+          order: "id.asc", limit: "250", offset: String(offset) });
+        const pending = await serviceRead("orders", q);
+        pending.forEach(o => { if (part.includes(o.product_id)) held.set(o.product_id, (held.get(o.product_id) || 0) + 1); });
+        if (pending.length < 250) break;
+      }
+    }
+    const products = eligible.map(row => {
+      const p = joined(row.products), supplier = joined(p.suppliers);
+      const images = (Array.isArray(p.product_images) ? p.product_images : []).slice()
+        .sort((a,b) => Number(b.id === row.hero_image_id) - Number(a.id === row.hero_image_id) ||
+          (a.position || 0) - (b.position || 0));
+      const available = p.quantity > (held.get(p.id) || 0);
+      const folder = folders.get(row.edit_id);
+      return {
+        placement_id: row.id, edit_id: row.edit_id, product_id: p.id,
+        position: row.position, added_at: row.created_at,
+        title: row.editorial_title || p.title || "Untitled", copy: row.editorial_copy || p.description,
+        brand: p.brand, category: p.category, color: p.color, material: p.material, size: p.size,
+        condition: p.condition, condition_notes: p.condition_notes, measurements: p.measurements,
+        price_cents: p.price_cents, currency: p.currency, is_unique: p.is_unique,
+        is_available: available, availability: available ? "available" : p.quantity > 0 ? "held" : "sold",
+        // Checkout remains subject to the order-hold function's drop gate.
+        checkout_allowed: folder.drop_open === true && Number(p.price_cents) > 0,
+        image_paths: images.map(i => i.path).filter(path => typeof path === "string" && path),
+        supplier_name: supplier && supplier.type !== "consignor" ? supplier.name : null,
+        supplier_type: supplier ? supplier.type : null
+      };
+    });
+    return new Response(JSON.stringify({ products }), {
+      headers: { "content-type": "application/json", "cache-control": "no-store" }
+    });
+  } catch (error) {
+    console.error("Shop catalog unavailable:", error && error.message);
+    return json(503, { error: "Shop unavailable." });
+  }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runDueReminders(env));
@@ -3216,6 +3311,7 @@ export default {
 
     if (url.pathname === "/api/ig-fetch") return handleIgFetch(request, env);
     if (url.pathname === "/api/notes-send") return handleNotesSend(request, env);
+    if (url.pathname === "/api/shop-products") return handleShopProducts(request, env);
     if (url.pathname === "/api/folder-product-previews") return handleFolderProductPreviews(request, env, url);
     if (url.pathname === "/api/release-send") return handleReleaseSend(request, env);
     if (url.pathname === "/api/release-reminders") return handleReleaseReminders(request, env);
