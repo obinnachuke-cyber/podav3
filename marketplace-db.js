@@ -731,6 +731,22 @@
     } catch (_) { return null; }
   }
 
+  // A public, always-on shop catalog. The existing timed public product
+  // view remains the fallback for installations without the Worker route.
+  async function getShopProducts(folders) {
+    try {
+      const res = await fetch("/api/shop-products", { cache: "no-store", credentials: "omit" });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.products)) return { products: data.products, complete: true };
+      }
+    } catch (_) { /* use the original public view */ }
+    const active = (folders || []).filter(f => f.status !== "archived");
+    const rows = await Promise.all(active.map(f => settled("shop products",
+      client().from("public_products").select("*").eq("edit_id", f.id).order("position", { ascending: true }))));
+    return { products: rows.flat().filter(p => p.availability !== "unavailable"), complete: false };
+  }
+
   async function getPublicFolderContent(editId) {
     const c = client();
     const [viewNotes, viewStudies, updates, products, productPreviews] = await Promise.all([
@@ -983,6 +999,7 @@
     getPublicFolders,
     getPublicFolder,
     getPublicFolderContent,
+    getShopProducts,
     getPublicActivity,
     getPublicUpdates,
     noteMediaUrl,
