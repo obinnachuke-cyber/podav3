@@ -442,24 +442,21 @@
     const openAttrs = openable
       ? ` data-open="${esc(product.product_id)}" role="button" tabindex="0" aria-label="${esc(`View details: ${product.title || "Untitled"}`)}"`
       : "";
+    // Image, then name and price in the same size on one row, then the size.
+    // A sold or held piece is just greyed out. Buying happens inside the piece
+    // (tap the photo or the name), not on the card.
+    const size = String(product.size || "").trim();
     return `
       <article class="catalog-card${available ? "" : " catalog-card--sold"}" data-availability="${esc(availability)}">
-        <div class="catalog-card__image${path ? "" : " catalog-card__image--empty"}${available ? "" : " catalog-card__image--sold"}"${openAttrs}>
+        <div class="catalog-card__image${path ? "" : " catalog-card__image--empty"}"${openAttrs}>
           ${img}
-          <span class="catalog-card__status catalog-card__status--${available ? "available" : "sold"}">${labels[availability]}</span>
         </div>
         <div class="catalog-card__meta">
-          <div class="catalog-card__meta-row">
-            <span class="catalog-card__brand">${esc(product.brand || seller)}</span>
-            ${product.brand && seller ? `<span class="catalog-card__id">${esc(seller)}</span>` : ""}
+          <div class="pc-row">
+            <h3 class="catalog-card__name"${openAttrs}>${esc(product.title || "Untitled")}</h3>
+            ${details ? `<span class="pc-price">${esc(details)}</span>` : ""}
           </div>
-          <h3 class="catalog-card__name"${openAttrs}>${esc(product.title || "Untitled")}</h3>
-          ${details ? `<p class="catalog-card__details">${esc(details)}</p>` : ""}
-          ${available && !preview ? (checkoutOn() && product.product_id && product.checkout_allowed !== false ? `
-          <div class="catalog-card__actions">
-            <button type="button" class="folder-buy" data-buy="${esc(product.product_id)}">Buy →</button>
-            <a class="product-link folder-inquire" href="${esc(inquiryHref(folder, product))}">Ask a question</a>
-          </div>` : `<a class="product-link folder-inquire" href="${esc(inquiryHref(folder, product))}">Inquire →</a>`) : ""}
+          ${size ? `<p class="pc-size">${esc(size)}</p>` : ""}
         </div>
       </article>`;
   }
@@ -1233,12 +1230,6 @@
           </button>
           <section class="ff-drop">
             ${products.length ? `
-            <div class="ff-dflt" role="group" aria-label="Filter the pieces">
-              <button type="button" data-df="all" aria-pressed="true" class="on">All ${products.length}</button>
-              <button type="button" data-df="available" aria-pressed="false">Available ${left}</button>
-              <button type="button" data-df="sold" aria-pressed="false">Sold ${sold}</button>
-              <span class="ff-left">${left} of ${products.length} left</span>
-            </div>
             <div class="items-grid">${products.map(p => productCard((o.folderById && o.folderById.get(p.edit_id)) || folder, p)).join("")}</div>`
               : `<p class="status-message">No pieces available right now.</p>`}
           </section>

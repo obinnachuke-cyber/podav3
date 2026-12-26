@@ -5031,3 +5031,51 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
   .ed-feed .ff-filters { position: static; gap: 5px 12px; }
   .ed-feed .ff-order { display: none; }
 }
+
+/* ============================================================
+   Shop cards: photo, then name and price in the same size on one row,
+   then the size. No badge, no Buy button: you tap the piece to buy it.
+   A sold or held piece is just greyed out a little.
+   ============================================================ */
+.catalog-card__meta { padding: 10px 0 0; gap: 4px; }
+.catalog-card .pc-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.catalog-card .catalog-card__name,
+.catalog-card .pc-price,
+.catalog-card .pc-size {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.catalog-card .catalog-card__name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.catalog-card .pc-price { flex: 0 0 auto; white-space: nowrap; }
+.catalog-card .pc-size { color: var(--text-dim); }
+.catalog-card--sold { opacity: 0.5; }
+.catalog-card--sold .catalog-card__image img { filter: grayscale(0.6); }
+
+/* ============================================================
+   White pop-up panels on the navy page: the piece detail and the Feed drawer
+   use the light palette again, so their dark text stays readable.
+   ============================================================ */
+.pd, .ff-panel {
+  --bg: #FFFFFF; --bg-box: #F2F1ED; --bg-box-hover: #E8E6E0;
+  --text: #15151A; --text-dim: #4A4A47; --text-faint: #8A8882;
+  --border: rgba(21, 21, 26, 0.14); --border-light: rgba(21, 21, 26, 0.26);
+  --image-bg: #EFEDE9; --accent-ink: #244CFF;
+  color-scheme: light;
+  color: var(--text);
+}
+
+/* Buy sits inside the piece: one plain, full-width button. */
+.pd-actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 18px; }
+.pd-actions .catalog-card__actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 0; }
+.pd-actions .folder-buy {
+  width: 100%; padding: 15px 22px; font-size: 12px; letter-spacing: 0.12em;
+  background: var(--accent); color: #fff; border: 0; border-radius: 0;
+}
+.pd-actions .folder-buy:hover, .pd-actions .folder-buy:focus-visible { background: #1a3bd1; outline: none; }
+.pd-actions .folder-inquire { align-self: flex-start; }
