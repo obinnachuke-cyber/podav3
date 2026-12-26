@@ -4848,7 +4848,7 @@ body.shop-empty-page { background: var(--bg); }
 .shop-name { margin: 22px 0 0; }
 /* The card fills the screen under the header, so the footer sits below the fold
    and shows only when you scroll, like a real footer. */
-.shop-empty { min-height: calc(100vh - var(--header-h) - 70px); min-height: calc(100dvh - var(--header-h) - 70px); padding-top: 24px; padding-bottom: 48px; }
+.shop-empty { min-height: calc(100vh - var(--header-h) - 70px); min-height: calc(100lvh - var(--header-h) - 70px); padding-top: 24px; padding-bottom: 48px; }
 
 /* Inquire gate: an email first, so everyone who asks is saved */
 .inq { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(20, 20, 24, 0.45); }
@@ -5207,7 +5207,14 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
    Shop with two pieces, a policy page) no longer shows it on first glance. */
 body:not(.admin-body) main:has(~ .site-footer):not([hidden]) {
   min-height: calc(100vh - var(--header-h));
-  min-height: calc(100dvh - var(--header-h));
+}
+/* Phones: use the LARGE viewport (browser toolbars tucked away). It never changes while you
+   scroll, so the footer stays put. 100dvh grew as the toolbar slid off, which pulled the
+   footer up into view ("creeping"). With the toolbar showing, the footer is further down. */
+@supports (height: 100lvh) {
+  body:not(.admin-body) main:has(~ .site-footer):not([hidden]) {
+    min-height: calc(100lvh - var(--header-h));
+  }
 }
 
 
