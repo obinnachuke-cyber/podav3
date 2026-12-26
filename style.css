@@ -5155,3 +5155,11 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
 .idx-folder__back { top: 24%; bottom: 26%; }
 .idx-folder__front { top: 21%; }
 .idx-folder__name { margin-top: -3px; font-size: 11px; line-height: 1.4; }
+
+/* The footer is a real footer on every page: the content fills at least the screen under the
+   header, so the footer starts at the fold and shows only when you scroll. A short page (the
+   Shop with two pieces, a policy page) no longer shows it on first glance. */
+body:not(.admin-body) main:has(~ .site-footer):not([hidden]) {
+  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100dvh - var(--header-h));
+}
