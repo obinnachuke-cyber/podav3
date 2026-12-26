@@ -4999,19 +4999,23 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
 .ed-note__lead, .ed-note__excerpt { margin: 0 0 4px; font-size: 11px; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .ed-note__excerpt { color: var(--text-dim); -webkit-line-clamp: 2; }
 .ed-note__body:hover .ed-link { color: var(--text); text-decoration: underline; }
-.ed-shop { grid-column: span 2; min-width: 0; color: #15151a; background: #fff; border: 1px solid #aab4dc; box-shadow: 3px 3px 0 rgba(6,9,25,.35); }
+/* Match the Inbox newsletter's classic desktop window: raised frame,
+   cobalt caption bar, white client area and a real raised shop action. */
+.ed-shop { grid-column: span 2; min-width: 0; color: #15151a; background: #fff; border: 2px solid; border-color: #f9ffff #131324 #131324 #f9ffff; box-shadow: inset -2px -2px #808080, inset 1px 1px #fff, 0 0 0 1px rgba(21,21,26,.26), 3px 4px #070e443d; padding: 3px; }
 .ed-shop:has(.ed-shop__piece:only-child) { grid-column: span 1; }
-.ed-shop__title { color: #fff; background: var(--accent); border-bottom: 1px solid #aab4dc; padding: 4px 6px; display: flex; justify-content: space-between; gap: 3px 6px; flex-wrap: wrap; font-size: 10px; font-weight: 700; letter-spacing: .03em; }
+.ed-shop__title { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; min-height: 26px; padding: 3px 5px 3px 7px; background: var(--accent); color: #fff; font: 700 10px/1.4 var(--font); text-transform: uppercase; letter-spacing: .1em; }
 .ed-shop .ed-time { color: #5b627c; }
-.ed-shop__title .ed-time { color: #fff; }
-.ed-shop__grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; padding: 6px; }
+.ed-shop__title .ed-time { color: #fff; letter-spacing: .03em; }
+.ed-shop__grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; padding: 7px; background: #fff; }
 .ed-shop__grid:has(.ed-shop__piece:only-child) { grid-template-columns: minmax(0,1fr); }
 .ed-shop__piece { min-width: 0; }
 .ed-shop__piece img, .ed-shop__empty { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid #e1e1e7; background: #f3f3f3; }
 .ed-shop__empty { display: grid; place-items: center; color: #5b627c; font-size: 10px; }
 .ed-shop__piece p { margin: 4px 0 1px; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; color: #15151a; }
-.ed-shop__link { display: block; margin: 0 6px 6px; padding: 5px 6px; color: #244cff; font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; text-decoration: none; border: 1px solid #aab4dc; width: max-content; max-width: calc(100% - 12px); }
-.ed-shop__link:hover { background: #244cff; color: #fff; }
+.ed-shop__link { display: block; margin: 1px 7px 7px auto; padding: 6px 9px; background: #f2f1ed; color: #15151a; font: 700 10px/1.2 var(--font); text-transform: uppercase; letter-spacing: .06em; text-decoration: none; border: 1px solid; border-color: #efefef #000 #000 #efefef; box-shadow: inset 2px 2px #fff, inset -2px -2px #666; width: max-content; max-width: calc(100% - 14px); }
+.ed-shop__link:hover { background: #e8e6e0; color: #15151a; }
+.ed-shop__link:active { box-shadow: inset 2px 2px #666; }
+.ed-shop__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (min-width: 768px) {
   .ed-day__posts { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px 16px; }
   .ed-index--multi:has(.ed-index__images--3) { grid-column: span 3; }
