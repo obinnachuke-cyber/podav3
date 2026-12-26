@@ -4928,11 +4928,18 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
 .ff-ground .ff-ground__label {
   position: absolute;
   z-index: 1;
-  top: 14px;
-  left: 14px;
+  top: 0;
+  left: 0;
   margin: 0;
-  color: var(--text-faint);
-  text-shadow: 0 1px 4px #181818;
+  /* The same cobalt filename strip as the Inbox prints. */
+  display: inline-block;
+  padding: 3px 7px;
+  background: var(--accent);
+  color: #fff;
+  font: 700 10px/1.4 var(--font);
+  letter-spacing: .05em;
+  text-transform: none;
+  text-shadow: none;
   pointer-events: none;
 }
 .ff-root:has(.ff-ground) .ff-timer { position: static; margin: 0 0 14px; }
@@ -4994,8 +5001,9 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
 .ed-note__body:hover .ed-link { color: var(--text); text-decoration: underline; }
 .ed-shop { grid-column: span 2; min-width: 0; color: #15151a; background: #fff; border: 1px solid #aab4dc; box-shadow: 3px 3px 0 rgba(6,9,25,.35); }
 .ed-shop:has(.ed-shop__piece:only-child) { grid-column: span 1; }
-.ed-shop__title { color: #244cff; background: #f3f5ff; border-bottom: 1px solid #aab4dc; padding: 4px 6px; display: flex; justify-content: space-between; gap: 3px 6px; flex-wrap: wrap; font-size: 10px; font-weight: 700; letter-spacing: .03em; }
+.ed-shop__title { color: #fff; background: var(--accent); border-bottom: 1px solid #aab4dc; padding: 4px 6px; display: flex; justify-content: space-between; gap: 3px 6px; flex-wrap: wrap; font-size: 10px; font-weight: 700; letter-spacing: .03em; }
 .ed-shop .ed-time { color: #5b627c; }
+.ed-shop__title .ed-time { color: #fff; }
 .ed-shop__grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; padding: 6px; }
 .ed-shop__grid:has(.ed-shop__piece:only-child) { grid-template-columns: minmax(0,1fr); }
 .ed-shop__piece { min-width: 0; }
