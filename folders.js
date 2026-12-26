@@ -1430,16 +1430,23 @@ const PUBLIC_FOLDERS = false;
     let lastLoad = 0;
     bindFeedUI(mount);
 
-    // Nothing is live: a blank page with one square card in the middle, laid
-    // out like the How it works card, and a slot for the notification list.
+    // Empty catalog: a compact notification window matching the Inbox.
     function emptyShopHTML() {
       return `
         <article class="shop-empty">
-          <div class="apply-card shop-empty__card">
-            <span class="apply-tab shop-empty__tab" aria-hidden="true">poda</span>
-            <div class="apply-card__body shop-empty__body">
-              <h1 class="shop-empty__line">no pieces available.</h1>
-              <p class="shop-empty__sub">check back for new pieces.</p>
+          <div class="shop-empty__card" aria-labelledby="shop-empty-title">
+            <div class="shop-empty__bar">poda shop</div>
+            <div class="shop-empty__body">
+              <div class="shop-empty__intro">
+                <span class="shop-empty__folder" aria-hidden="true">
+                  <i class="fc fc--b4"></i><i class="fc fc--b3"></i><i class="fc fc--b2"></i><i class="fc fc--b1"></i>
+                  <span class="fc fc--front"><b class="ftab">Shop</b></span>
+                </span>
+                <div>
+                  <h2 class="shop-empty__line" id="shop-empty-title">No pieces available.</h2>
+                  <p class="shop-empty__sub">Get notified of new arrivals.</p>
+                </div>
+              </div>
               <div class="shop-empty__signup" data-shop-signup></div>
             </div>
           </div>
@@ -1455,7 +1462,7 @@ const PUBLIC_FOLDERS = false;
         const retry = mount.querySelector("[data-shop-retry]");
         if (retry) retry.addEventListener("click", load);
         const signup = mount.querySelector("[data-shop-signup]");
-        if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "shop-empty", compact: true });
+        if (signup && window.PodaSubscribe) window.PodaSubscribe.mount(signup, { source: "shop-empty", compact: true, button: "Sign up", consentText: "Email me new arrivals and notes. Unsubscribe anytime." });
         landed();
         return;
       }

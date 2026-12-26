@@ -4756,29 +4756,75 @@ html.pd-lock { overflow: hidden; }
 .lb__nav--prev { left: 4px; }
 .lb__nav--next { right: 4px; }
 
-/* Shop between drops: a blank grey page and one square card in the middle,
-   like the How it works card. */
+/* Empty Shop — the same compact desktop-window treatment as Inbox. */
 body.shop-empty-page { background: var(--bg); }
-/* The card stays white on the navy page: the light palette again inside it. */
+.shop-empty {
+  display: grid; place-items: center;
+  min-height: calc(100vh - 260px);
+  padding: 56px 0 72px;
+}
 .shop-empty__card {
-  --bg: #FFFFFF; --bg-box: #F2F1ED; --bg-box-hover: #E8E6E0;
-  --text: #15151A; --text-dim: #4A4A47; --text-faint: #8A8882;
-  --border: rgba(21, 21, 26, 0.14); --border-light: rgba(21, 21, 26, 0.26);
+  --bg: #fff; --bg-box: #F2F1ED; --bg-box-hover: #E8E6E0;
+  --text: #15151A; --text-dim: #4A4A47; --text-faint: #6A6966;
+  --border: rgba(21,21,26,.14); --border-light: rgba(21,21,26,.26);
   --accent-ink: #244CFF;
-  color-scheme: light;
-  color: var(--text);
+  width: min(100%, 390px);
+  min-width: 0;
+  padding: 3px;
+  color-scheme: light; color: var(--text);
+  background: var(--bg-box-hover);
+  border: 2px solid;
+  border-color: #f9ffff #131324 #131324 #f9ffff;
+  box-shadow: inset -2px -2px #808080, inset 1px 1px #fff,
+    0 0 0 1px var(--border-light), 3px 4px #070e443d;
 }
-.shop-empty { display: grid; place-items: center; min-height: calc(100vh - 260px); padding: 56px 0 72px; }
-.shop-empty__card { width: min(92vw, 400px); margin-top: 30px; }
-.shop-empty__tab { text-transform: none; font-size: 17px; letter-spacing: 0.04em; }
-.shop-empty__body {
-  display: flex; flex-direction: column; justify-content: center;
-  padding: clamp(22px, 6vw, 32px); background: var(--bg);
+.shop-empty__bar {
+  display: flex; align-items: center; min-height: 30px;
+  padding: 4px 9px; background: var(--accent); color: #fff;
+  font: 700 12px/1.4 var(--font);
+  text-transform: uppercase; letter-spacing: .12em;
 }
-/* Type taken from How it works: the serif lede and the small mono line, with the lede set bolder. */
-.shop-empty__line { margin: 0 0 10px; font-family: var(--font-serif); font-weight: 700; font-size: clamp(22px, 4.8vw, 30px); line-height: 1.22; letter-spacing: -0.01em; }
-.shop-empty__sub { margin: 0 0 22px; font-family: var(--font); font-size: 13px; line-height: 1.8; letter-spacing: 0.02em; color: var(--text-dim); }
+.shop-empty__body { padding: 20px 16px 14px; background: var(--bg); }
+.shop-empty__intro { display: flex; align-items: center; gap: 15px; padding: 3px 2px 0; margin-bottom: 17px; }
+.shop-empty__folder {
+  --spread: 1.3px;
+  position: relative; flex: 0 0 43px; aspect-ratio: 1.35;
+  margin-top: 5px;
+  transform: perspective(280px) rotateY(-14deg) rotateX(-5deg);
+  transform-style: preserve-3d;
+}
+.shop-empty__folder .fc { border-radius: 3px; }
+.shop-empty__folder .ftab { height: 9px; top: -8px; padding: 0 7px 0 3px; font-size: 6px; border-radius: 3px 0 0; }
+.shop-empty__line { margin: 0 0 4px; font: 400 15px/1.4 var(--font); text-transform: uppercase; letter-spacing: .07em; color: var(--text-dim); }
+.shop-empty__sub { margin: 0; font: 400 11px/1.45 var(--font); color: var(--text-dim); }
 .shop-empty__signup .subscribe-form { max-width: none; }
+.shop-empty__signup .subscribe-form__row { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
+.shop-empty__signup .subscribe-form__email {
+  min-width: 0; width: auto; flex: 1 1 0; min-height: 44px;
+  background: #fff; border: 2px inset #ddd; border-radius: 0; padding: 8px 10px; font-size: 16px;
+}
+.shop-empty__signup .subscribe-form__email::placeholder { font-size: 14px; }
+.shop-empty__signup .subscribe-form__submit {
+  flex: 0 0 auto; width: auto; min-height: 44px; padding: 0 14px;
+  color: var(--text); background: var(--bg-box); border-radius: 0;
+  font: 700 12px/1 var(--font); text-transform: uppercase; letter-spacing: .06em;
+  border: 1px solid; border-color: #efefef #000 #000 #efefef;
+  box-shadow: inset 2px 2px #fff, inset -2px -2px #666;
+}
+.shop-empty__signup .subscribe-form__submit:hover { background: var(--bg-box-hover); color: var(--text); }
+.shop-empty__signup .subscribe-form__submit:active { box-shadow: inset 2px 2px #666; }
+.shop-empty__signup .subscribe-form__email:focus-visible,
+.shop-empty__signup .subscribe-form__submit:focus-visible,
+.shop-empty__signup .subscribe-form__consent input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.shop-empty__signup .subscribe-form__consent { align-items: flex-start; gap: 8px; margin-top: 11px; font: 400 11px/1.5 var(--font); color: var(--text-dim); }
+.shop-empty__signup .subscribe-form__consent input { margin: 2px 0 0; accent-color: var(--accent); }
+.shop-empty__signup .subscribe-form__message { font: 400 11px/1.5 var(--font); }
+@media (max-width: 360px) {
+  .shop-empty__body { padding: 17px 12px 12px; }
+  .shop-empty__intro { gap: 10px; }
+  .shop-empty__line { font-size: 13px; }
+  .shop-empty__signup .subscribe-form__submit { padding: 0 9px; }
+}
 
 /* The server writes an entry's text into the page for search engines, AI readers and
    visitors without scripts. With scripts on, study.js replaces it a moment later, so

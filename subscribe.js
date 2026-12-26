@@ -40,6 +40,7 @@
     const nameInput = form.querySelector(".subscribe-form__name");
     const emailInput = form.querySelector(".subscribe-form__email");
     const consentInput = form.querySelector('input[type="checkbox"]');
+    if (opts && opts.consentText) form.querySelector(".subscribe-form__consent span").textContent = opts.consentText;
     const submitBtn = form.querySelector(".subscribe-form__submit");
     const message = form.querySelector(".subscribe-form__message");
 
