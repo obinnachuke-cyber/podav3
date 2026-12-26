@@ -10,6 +10,193 @@
 (function () {
   "use strict";
 
+
+  // Contextual return navigation. A detail link remembers the actual source
+  // history entry instead of guessing its parent from the detail's URL.
+  // Session data is tab-local and never added to shareable article URLs.
+  function bindContextualBack() {
+    const pendingKey = "poda:detail-navigation";
+    const origin = window.location.origin;
+    function url(value) {
+      try {
+        const u = new URL(value, window.location.href);
+        return u.origin === origin && /^https?:$/.test(u.protocol) ? u : null;
+      } catch (_) { return null; }
+    }
+    function kind(u) {
+      if (!u) return "";
+      const p = u.pathname.replace(/\/$/, "") || "/";
+      if (p === "/" || p === "/index.html" || p === "/shop" || p === "/shop.html")
+        return u.searchParams.get("view") === "shop" || p.startsWith("/shop") ? "Shop" : "Home";
+      if (p === "/index" || p === "/index-list" || p === "/index-list.html" || p === "/lookbook" || p === "/lookbook.html") return "Index";
+      if (p.startsWith("/index/") || p === "/study" || p === "/study.html") return "Index entry";
+      if (p === "/note" || p === "/note.html") return "Note";
+      if (p === "/inbox" || p === "/inbox.html") return "Inbox";
+      if (p === "/archive" || p === "/archive.html") return "Archive";
+      if (p === "/folder" || p === "/folder.html") return "Folder";
+      return "";
+    }
+    function key(u) {
+      if (!u) return "";
+      const k = kind(u);
+      let p = u.pathname.replace(/\/$/, "") || "/";
+      if (k === "Home" || k === "Shop") p = "/";
+      else if (k === "Index") p = "/index";
+      else p = p.replace(/\.html$/, "");
+      const q = new URLSearchParams(u.search);
+      if (k === "Shop") q.set("view", "shop");
+      q.sort();
+      return p + "?" + q.toString();
+    }
+    function state() {
+      return history.state && typeof history.state === "object" ? history.state : {};
+    }
+    function saveState(change) {
+      try { history.replaceState({ ...state(), ...change }, "", location.href); return true; }
+      catch (_) { return false; }
+    }
+    function readPending() {
+      try { return JSON.parse(sessionStorage.getItem(pendingKey) || "null"); }
+      catch (_) { return null; }
+    }
+    function writePending(value) {
+      try { if (value) sessionStorage.setItem(pendingKey, JSON.stringify(value)); else sessionStorage.removeItem(pendingKey); }
+      catch (_) { /* direct referrer fallback still works */ }
+    }
+    const current = url(location.href);
+    const currentKind = kind(current);
+    const isDetail = ["Index entry", "Note", "Folder"].includes(currentKind);
+    const ref = document.referrer ? url(document.referrer) : null;
+    let incoming = state().podaIncoming;
+    const pending = readPending();
+    if (pending && Date.now() - pending.at < 120000 &&
+        key(current) === pending.to && ref && key(ref) === key(url(pending.from))) {
+      incoming = { from: pending.from, to: pending.to, tracked: true };
+      saveState({ podaIncoming: incoming });
+      writePending(null);
+    } else if (!incoming && isDetail && ref && kind(ref) && key(ref) !== key(current)) {
+      // E.g. open in a new tab: a normal link back, never history.back().
+      incoming = { from: ref.href, to: key(current), tracked: false };
+    }
+    const source = incoming && incoming.to === key(current) ? url(incoming.from) : null;
+    const validSource = source && kind(source) && key(source) !== key(current);
+    function backLink(a) {
+      if (!a || !validSource) return;
+      if (a.dataset.podaBack === "1") return;
+      a.href = source.href;
+      a.textContent = ["Index entry", "Note"].includes(kind(source)) ? "← Back" : "← " + kind(source);
+      a.dataset.podaBack = "1";
+    }
+    if (validSource && (isDetail || (currentKind === "Shop" && incoming.tracked))) {
+      const update = () => {
+        if (currentKind === "Index entry") backLink(document.querySelector(".study-article__eyebrow > a:first-child"));
+        else if (currentKind === "Note") backLink(document.querySelector(".note-article__eyebrow > a:first-child"));
+        else if (currentKind === "Folder") backLink(document.querySelector(".folder-page__back"));
+        else if (currentKind === "Shop") {
+          const heading = document.querySelector("#shopPage .shop-name");
+          if (heading && !heading.parentElement.querySelector("[data-poda-back]")) {
+            const a = document.createElement("a");
+            a.className = "folder-page__back";
+            backLink(a);
+            heading.before(a);
+          }
+        }
+      };
+      update();
+      // Detail content is rendered after an asynchronous database request;
+      // Shop may also refresh its markup while the page is open.
+      const main = document.querySelector("main") || document.body;
+      const observer = new MutationObserver(update);
+      observer.observe(main, { childList: true, subtree: true });
+      // The Shop mount may be outside the first (hidden) landing main.
+      const shop = document.getElementById("shopPage");
+      if (shop && !main.contains(shop)) observer.observe(shop, { childList: true, subtree: true });
+    }
+
+    const filterSelectors = [".ff-filters button[aria-pressed='true']", ".ff-dflt button[aria-pressed='true']", ".menu button[data-filter][aria-pressed='true']"];
+    function rememberFilters() {
+      return filterSelectors.map(selector => {
+        const buttons = [...document.querySelectorAll(selector)];
+        const button = buttons.find(b => b.getClientRects().length);
+        return button ? button.dataset.f || button.dataset.df || button.dataset.filter || "" : "";
+      });
+    }
+    function restoreFilters(values) {
+      if (!values) return;
+      [".ff-filters button[data-f]", ".ff-dflt button[data-df]", ".menu button[data-filter]"].forEach((selector, i) => {
+        const button = [...document.querySelectorAll(selector)].find(b => b.getClientRects().length &&
+          (b.dataset.f || b.dataset.df || b.dataset.filter) === values[i]);
+        if (button && button.getAttribute("aria-pressed") !== "true") button.click();
+      });
+    }
+
+    // Only ordinary same-tab navigation is tracked. External links, downloads,
+    // header navigation, and modified clicks retain normal browser behavior.
+    document.addEventListener("click", event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const a = event.target.closest("a[href]");
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      if (a.dataset.podaBack === "1" && validSource && incoming.tracked && history.length > 1) {
+        event.preventDefault();
+        history.back();
+        return;
+      }
+      if (!kind(current) || !a.closest("main, #shopPage, #buildingPage, #folderPage, .ff-panel")) return;
+      const destination = url(a.href);
+      const toKind = kind(destination);
+      if (!["Index entry", "Note", "Folder"].includes(toKind) &&
+          !(toKind === "Shop" && a.matches(".ed-shop__link"))) return;
+      if (key(destination) === key(current)) return;
+      const panel = a.closest(".ff-panel");
+      const snapshot = {
+        target: key(destination), cls: a.className,
+        top: a.getBoundingClientRect().top, y: window.scrollY,
+        panel: !!panel, panelY: panel ? panel.scrollTop : 0,
+        filters: rememberFilters()
+      };
+      saveState({ podaDeparture: snapshot });
+      writePending({ from: location.href, to: snapshot.target, at: Date.now() });
+    });
+
+    // Native BFCache preserves the entire page, including its filters and
+    // scroll position. When the browser rebuilds an async feed instead,
+    // wait for the actual entry and restore its viewport position.
+    const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    const snapshot = nav && nav.type === "back_forward" && state().podaDeparture;
+    if (snapshot) {
+      let stopped = false, timer = 0;
+      const start = Date.now();
+      window.addEventListener("pageshow", event => {
+        if (event.persisted) { stopped = true; clearTimeout(timer); }
+      });
+      const restore = () => {
+        if (stopped) return;
+        if (snapshot.panel) {
+          const panel = document.querySelector(".ff-panel");
+          const opener = document.querySelector("[data-feed-open]");
+          if (panel && panel.hidden && opener) opener.click();
+        }
+        restoreFilters(snapshot.filters);
+        const links = [...document.querySelectorAll("main a[href], .ff-panel a[href]")].filter(a =>
+          key(url(a.href)) === snapshot.target && a.getClientRects().length);
+        const chosen = links.find(a => a.className === snapshot.cls) || links[0];
+        if (chosen) {
+          const panel = snapshot.panel && chosen.closest(".ff-panel");
+          const position = () => {
+            if (panel) panel.scrollTop += chosen.getBoundingClientRect().top - snapshot.top;
+            else window.scrollTo({ top: window.scrollY + chosen.getBoundingClientRect().top - snapshot.top, behavior: "instant" });
+          };
+          position();
+          requestAnimationFrame(position);
+          return;
+        }
+        if (Date.now() - start < 7500) timer = setTimeout(restore, 120);
+        else window.scrollTo({ top: snapshot.y, behavior: "instant" });
+      };
+      timer = setTimeout(restore, 80);
+    }
+  }
+
   // Primary navigation — the one source of truth for the site's structure.
   const PRIMARY = [
     { href: "index.html?view=shop", label: "Shop" },
@@ -246,6 +433,7 @@
   // the header and footer are drawn for the right one. The timeout means a
   // failed script can never leave the page without a header.
   function boot() {
+    bindContextualBack();
     const ready = window.PODA_LANDING_READY;
     if (!ready) { init(); return; }
     Promise.race([ready, new Promise(resolve => setTimeout(resolve, 4000))]).then(init);
