@@ -4907,34 +4907,33 @@ main.portal-shell:has(#archiveGrid) > .page-section { flex: 1; display: flex; fl
 }
 
 
-/* Homepage film: use the same quiet mono section label as Index. */
+/* Homepage film: retain the middle half of the original frame and overlay the Index-style label. */
 .ff-ground { margin: 0; min-width: 0; }
-.ff-ground .page-name { margin: 0 0 18px; }
-.ff-ground__media { position: relative; background: #181818; }
+.ff-ground__media {
+  position: relative;
+  aspect-ratio: 814 / 280;
+  overflow: hidden;
+  background: #181818;
+}
 .ff-ground__video {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 460px;
-  aspect-ratio: 814 / 560;
-  object-fit: contain;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
 }
-.ff-ground__toggle {
+.ff-ground .ff-ground__label {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
-  display: grid;
-  place-items: center;
-  min-width: 40px;
-  min-height: 40px;
-  padding: 0;
-  border: 1px solid rgba(255,255,255,.28);
-  background: rgba(24,24,24,.7);
-  color: #fff;
-  font: 12px var(--font);
-  cursor: pointer;
+  z-index: 1;
+  top: 14px;
+  left: 14px;
+  margin: 0;
+  color: var(--text-faint);
+  text-shadow: 0 1px 4px #181818;
+  pointer-events: none;
 }
-.ff-ground__toggle[hidden] { display: none; }
-.ff-ground__toggle:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .ff-root:has(.ff-ground) .ff-timer { position: static; margin: 0 0 14px; }
 .ff-bmain--ground { margin-top: 30px; }

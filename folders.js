@@ -1221,36 +1221,22 @@
   function groundFloorBannerHTML() {
     return `
       <section class="ff-ground" aria-labelledby="groundFloorTitle">
-        <h1 class="page-name" id="groundFloorTitle">Ground Floor</h1>
         <div class="ff-ground__media">
           <video class="ff-ground__video" data-ground-video muted loop playsinline preload="metadata"
-            width="814" height="560" poster="/assets/ground-floor/ground-floor-poster.jpg" aria-label="Ground Floor visual film">
+            disablepictureinpicture disableremoteplayback width="814" height="560"
+            poster="/assets/ground-floor/ground-floor-poster.jpg" aria-label="Ground Floor visual film">
             <source src="/assets/ground-floor/ground-floor-v3.mp4" type="video/mp4">
           </video>
-          <button class="ff-ground__toggle" type="button" data-ground-toggle aria-label="Play Ground Floor video" hidden>▶</button>
+          <h1 class="page-name ff-ground__label" id="groundFloorTitle">Ground Floor</h1>
         </div>
       </section>`;
   }
 
   function mountGroundFloorBanner(mount) {
     const video = mount.querySelector("[data-ground-video]");
-    const toggle = mount.querySelector("[data-ground-toggle]");
-    if (!video || !toggle) return;
+    if (!video) return;
     video.muted = true;
-    const sync = () => {
-      toggle.textContent = video.paused ? "▶" : "Ⅱ";
-      toggle.setAttribute("aria-label", video.paused ? "Play Ground Floor video" : "Pause Ground Floor video");
-    };
-    video.addEventListener("play", sync);
-    video.addEventListener("pause", sync);
-    video.addEventListener("error", () => { toggle.hidden = true; });
-    toggle.hidden = false;
-    toggle.addEventListener("click", () => {
-      if (video.paused) video.play().catch(sync);
-      else video.pause();
-    });
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) video.play().catch(sync);
-    sync();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) video.play().catch(() => {});
   }
 
   function buildingFolderHTML(folder, content, opts) {
