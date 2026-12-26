@@ -199,9 +199,9 @@
 
   // Primary navigation — the one source of truth for the site's structure.
   const PRIMARY = [
-    { href: "index.html?view=shop", label: "Shop" },
-    { href: "/index",           label: "Index" },
-    { href: "inbox.html",        label: "Inbox" }
+    { href: "index.html?view=shop", label: "Shop", floor: "G" },
+    { href: "/index",           label: "Index", floor: "01" },
+    { href: "inbox.html",        label: "Inbox", floor: "02" }
   ];
   // Sell with poda lives in the blue footer only, not in the header.
   const SELL = { href: "sell.html", label: "Sell with poda" };
@@ -267,55 +267,81 @@
   }
 
   function renderHeader(active) {
-    // The header bar is white on every page, so it always gets the blue logo.
-    const logo = "logo-blue.png";
     const header = document.querySelector(".site-header");
     const inner = header && header.querySelector(".site-header__inner");
-    if (!header || !inner) return;
+    if (!header || !inner || header.classList.contains("site-header--admin")) return;
 
+    const floorIndex = PRIMARY.findIndex(item => item.href.split("?")[0] === active);
+    const current = PRIMARY[floorIndex];
+    const floorLabel = current ? current.floor + " - " + current.label : "Floors";
+    // Root-relative targets also work from /index/<entry>.
+    const targetHref = item => item.href.startsWith("/") ? item.href : "/" + item.href;
+    function arrow(direction, destination) {
+      const icon = '<span class="poda-elevator__chevron" aria-hidden="true"></span>';
+      const classes = "poda-elevator__arrow poda-elevator__arrow--" + direction;
+      if (!destination) return `<span class="${classes} is-disabled" aria-hidden="true">${icon}</span>`;
+      const label = (direction === "up" ? "Up to " : "Down to ") + destination.floor + " - " + destination.label;
+      return `<a class="${classes}" href="${targetHref(destination)}" aria-label="${label}" title="${label}">${icon}</a>`;
+    }
+    header.classList.add("site-header--elevator");
+    document.body.classList.toggle("poda-elevator-page", !!current);
     inner.innerHTML = `
-      <a class="site-logo" href="index.html"><img src="${logo}" alt="poda" /></a>
-      <nav class="site-nav" aria-label="Primary">
-        ${PRIMARY.map(i => linkHTML(i, active)).join("")}
-
-      </nav>
-      <div class="site-header__utility">
-        <button type="button" class="site-header__menu" id="navToggle" aria-label="Open menu" aria-expanded="false">Menu</button>
+      <a class="site-logo" href="/"><img src="/logo-blue.png" alt="poda" /></a>
+      <div class="poda-elevator">
+        <button type="button" class="poda-elevator__floor" id="navToggle" aria-label="${floorLabel}. Open floor directory" aria-controls="podaFloorDirectory" aria-expanded="false">
+          <span>${floorLabel}</span><span class="poda-elevator__caret" aria-hidden="true"></span>
+        </button>
+        <nav class="site-nav poda-elevator__directory" id="podaFloorDirectory" aria-label="Floor directory" hidden>
+          ${PRIMARY.slice().reverse().map(item => `<a href="${item.href}"${item === current ? ' class="is-active" aria-current="page"' : ""}><span class="poda-elevator__number">${item.floor}</span><span>${item.label}</span></a>`).join("")}
+        </nav>
+        ${current ? `<nav class="poda-elevator__arrows" aria-label="Elevator navigation">
+          ${arrow("up", PRIMARY[floorIndex + 1])}
+          ${arrow("down", PRIMARY[floorIndex - 1])}
+        </nav>` : ""}
       </div>
     `;
+    // Preserve the site's existing relative href values for release-page 
+    // active-link detection; resolve them from the root on nested Index URLs.
+    if (location.pathname.startsWith("/index/")) {
+      inner.querySelectorAll(".poda-elevator__directory a").forEach(a => {
+        const href = a.getAttribute("href");
+        if (!href.startsWith("/")) a.href = "/" + href;
+      });
+    }
   }
 
-  // —— Mobile menu: one delegated handler covers every page's header. ——
+  // Floor directory is accessible with keyboard, touch and pointer.
   function bindMobileNav() {
     document.addEventListener("click", event => {
+      const header = document.querySelector(".site-header--elevator");
+      if (!header) return;
       const toggle = event.target.closest("#navToggle");
-      if (toggle) {
-        const header = document.querySelector(".site-header");
-        if (!header) return;
-        const isOpen = header.classList.toggle("is-open");
-        toggle.setAttribute("aria-expanded", String(isOpen));
-        toggle.textContent = isOpen ? "Close" : "Menu";
+      const directory = header.querySelector("#podaFloorDirectory");
+      if (toggle && header.contains(toggle)) {
+        const open = directory.hidden;
+        directory.hidden = !open;
+        toggle.setAttribute("aria-expanded", String(open));
         return;
       }
-      if (event.target.closest(".site-nav a")) {
-        const openHeader = document.querySelector(".site-header.is-open");
-        if (openHeader) closeMobileNav(openHeader);
+      if (!directory.hidden && (!event.target.closest(".poda-elevator") || event.target.closest(".poda-elevator__directory a"))) {
+        closeMobileNav(header);
       }
     });
     document.addEventListener("keydown", event => {
       if (event.key !== "Escape") return;
-      const openHeader = document.querySelector(".site-header.is-open");
-      if (openHeader) closeMobileNav(openHeader);
+      const header = document.querySelector(".site-header--elevator");
+      const directory = header && header.querySelector("#podaFloorDirectory");
+      if (directory && !directory.hidden) {
+        closeMobileNav(header);
+        header.querySelector("#navToggle").focus();
+      }
     });
   }
-
   function closeMobileNav(header) {
-    header.classList.remove("is-open");
-    const toggle = document.getElementById("navToggle");
-    if (toggle) {
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.textContent = "Menu";
-    }
+    const toggle = header.querySelector("#navToggle");
+    const directory = header.querySelector("#podaFloorDirectory");
+    if (directory) directory.hidden = true;
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
   }
 
   function renderFooter() {
