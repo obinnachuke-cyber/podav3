@@ -5165,13 +5165,12 @@ body:not(.admin-body) main:has(~ .site-footer):not([hidden]) {
 }
 
 
-/* Elevator navigation — navy sign housing, poda-blue two-stroke arrows.
+/* Elevator navigation — unboxed two-stroke arrows in the exact poda logo blue.
    The floor directory stays in the sticky header. On wide screens, the
    right-side call buttons get their own gutter; on phones they dock inline. */
 .site-header--elevator .site-header__inner { gap: 10px; }
 .poda-elevator {
   --elevator-blue: #244CFF;
-  --elevator-case: #10152E;
   position: relative;
   display: flex;
   align-items: center;
@@ -5254,15 +5253,15 @@ body:not(.admin-body) main:has(~ .site-footer):not([hidden]) {
   width: 44px; height: 44px;
   min-height: 44px;
   color: var(--elevator-blue);
-  background: linear-gradient(150deg, #1b2347, var(--elevator-case) 60%);
-  border: 1px solid #303b68;
-  border-radius: 2px;
-  box-shadow: inset 0 1px 0 #ffffff12, 1px 2px 3px #080d2233;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   text-decoration: none;
 }
 .poda-elevator__arrow:not(.is-disabled):hover,
 .poda-elevator__arrow:not(.is-disabled):focus-visible {
-  background: #1e2958;
+  background: transparent;
   color: var(--elevator-blue);
 }
 .poda-elevator__chevron {
@@ -5273,12 +5272,12 @@ body:not(.admin-body) main:has(~ .site-footer):not([hidden]) {
   width: 3px; height: 25px;
   background: currentColor;
   border-radius: .5px;
-  box-shadow: 0 0 4px currentColor;
+  box-shadow: none;
 }
 .poda-elevator__chevron::before { left: 8px; transform: rotate(27deg); }
 .poda-elevator__chevron::after { right: 8px; transform: rotate(-27deg); }
 .poda-elevator__arrow--down .poda-elevator__chevron { transform: rotate(180deg); }
-.poda-elevator__arrow.is-disabled { color: #263564; cursor: default; }
+.poda-elevator__arrow.is-disabled { color: var(--elevator-blue); opacity: .26; cursor: default; }
 .poda-elevator__arrow.is-disabled .poda-elevator__chevron::before,
 .poda-elevator__arrow.is-disabled .poda-elevator__chevron::after { box-shadow: none; }
 
@@ -5302,4 +5301,10 @@ body:not(.admin-body) main:has(~ .site-footer):not([hidden]) {
   .poda-elevator { gap: 4px; }
   .poda-elevator__floor { padding-inline: 4px; gap: 5px; font-size: 10px; letter-spacing: .02em; }
   .poda-elevator__arrows { gap: 4px; }
+}
+
+/* Smaller iPhone/phone artwork without shrinking the accessible 44px hit area. */
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  .poda-elevator__chevron { transform: scale(.75); }
+  .poda-elevator__arrow--down .poda-elevator__chevron { transform: rotate(180deg) scale(.75); }
 }
