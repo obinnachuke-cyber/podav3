@@ -1799,11 +1799,28 @@ const PUBLIC_FOLDERS = false;
       }
     });
 
+    // The frame takes the shape of the photo showing, so a 3:4 iPhone shot and a 4:5
+    // cut-out each fill their frame with no empty bars. Sets --ar on the gallery.
+    function fitGallery(track) {
+      const gallery = track.parentElement;
+      const total = track.children.length;
+      const index = Math.min(total - 1, Math.max(0, Math.round(track.scrollLeft / (track.clientWidth || 1))));
+      const img = track.children[index] && track.children[index].querySelector("img");
+      if (img && img.naturalWidth) gallery.style.setProperty("--ar", `${img.naturalWidth} / ${img.naturalHeight}`);
+    }
+    // Image load events do not bubble either: capture them to size the frame to the first photo.
+    document.addEventListener("load", event => {
+      const img = event.target;
+      if (!img || img.tagName !== "IMG" || !img.closest(".pd-track")) return;
+      fitGallery(img.closest(".pd-track"));
+    }, true);
+
     // Scroll events do not bubble, so listen in the capture phase.
     document.addEventListener("scroll", event => {
       const track = event.target;
       if (!track || !track.classList || !track.classList.contains("pd-track")) return;
       const count = track.parentElement.querySelector(".pd-count");
+      fitGallery(track);
       if (!count) return;
       const total = track.children.length;
       const index = Math.min(total - 1, Math.max(0, Math.round(track.scrollLeft / (track.clientWidth || 1))));
