@@ -7,7 +7,7 @@ Every post on @selectpoda is a carousel. Slide 1 is a **cover page** that names 
 Each post becomes **one folder** on the Index, named after the cover. Each index picture becomes **one Index entry** inside that folder.
 
 ```
-Instagram post  →  folder "Jil Sander"      shows on the site as thisisjilsander
+Instagram post  →  folder "Jil Sander"      shows on the site as jilsander
   slide 1 cover →  the folder's name and note (the cover image itself is not stored)
   slide 2       →  Index entry 1, a member of the folder
   slide 3       →  Index entry 2, a member of the folder
@@ -54,7 +54,7 @@ Skip a post when a folder with `id = folder_ig_<shortcode>` exists. If an old si
 
 The shortcode is the part after `/p/` in the link. The canonical link is `https://www.instagram.com/p/<SHORTCODE>/`.
 
-**a. Read the cover.** Slide 1. Take the concept name from its text, for example `Jil Sander` or `Layered tops`. Use plain words. Do not add "thisis": the site adds it and lowercases the name. No cover text means the post has no concept: skip it and list it in the report.
+**a. Read the cover.** Slide 1. Take the concept name from its text, for example `Jil Sander` or `Layered tops`. Use plain words. The site shows the name lowercase with no spaces. No cover text means the post has no concept: skip it and list it in the report.
 
 **b. Read the slides after it.** For each one, get the image and the one line the post says about it, if any. Credit the account only when the slide names one.
 
@@ -148,7 +148,7 @@ For each approved folder, write every member entry and then the folder again wit
 ## 6. Check
 
 - `GET {URL}/rest/v1/studies?select=data&data->>kind=eq.folder` lists the folders. Each one's `members` must all match an existing entry slug.
-- Open `https://podapodapoda.co/index`. A published folder appears as `thisis<name>`. Click it: the pictures open in a window.
+- Open `https://podapodapoda.co/index`. A published folder appears as its name in lowercase with no spaces, for example `jilsander`. Click it: the pictures open in a window.
 - In Admin, the Index tab shows the folder in the Folders block at the top.
 
 ## Notes

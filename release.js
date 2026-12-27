@@ -897,7 +897,7 @@
       [studies, releases, folders] = await Promise.all([
         D().getStudies(),
         A().getEdits().catch(() => []),
-        // Index folders (thisisjilsander and the like). Shown in the Folders block below.
+        // Index folders (jilsander and the like). Shown in the Folders block below.
         D().getIndexFolders ? D().getIndexFolders().catch(() => []) : [],
       ]);
     } catch (e) {

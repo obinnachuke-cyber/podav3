@@ -77,10 +77,9 @@
     return `--dx:${Math.round(f(0) * 28)}px;--dy:${Math.round(f(7) * 24)}px;--rot:${(f(14) * 4).toFixed(1)}deg`;
   }
 
-  // A folder is named like a file with no extension: lowercase, no spaces ("Jil Sander" reads thisisjilsander).
+  // A folder is named like a file with no extension: lowercase, no spaces ("Jil Sander" reads jilsander).
   function folderName(folder) {
-    const name = String(folder.title || "folder").toLowerCase().replace(/[^a-z0-9]+/g, "") || "folder";
-    return name.startsWith("thisis") ? name : "thisis" + name;
+    return String(folder.title || "folder").toLowerCase().replace(/[^a-z0-9]+/g, "") || "folder";
   }
 
   function folderTile(folder, members) {
