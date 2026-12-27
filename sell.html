@@ -13,7 +13,7 @@
   <meta name="description" content="Get in touch about selling with poda." />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body class="sell-page">
   <header class="site-header" id="siteHeader">
     <div class="site-header__inner"></div>
   </header>
@@ -71,19 +71,19 @@
             <p class="sell-interest__copy">your details have been sent. we’ll be in touch.</p>
             <a class="sell-interest__link" href="index.html">back to poda</a>
           </div>
-          <div class="sell-interest__footer">
-            <a class="sell-interest__link" href="how-it-works.html">how it works</a>
-            <a class="sell-interest__link" href="seller.html">already a seller? sign in.</a>
-            <a class="sell-interest__link" href="#apply">complete an application</a>
-          </div>
         </div>
       </div>
+      <nav class="sell-interest__footer" aria-label="Seller links">
+        <a class="sell-interest__link" href="how-it-works.html">how it works</a>
+        <a class="sell-interest__link" href="seller.html">seller sign in</a>
+        <a class="sell-interest__link" href="#apply">application</a>
+      </nav>
       <noscript><p class="apply-error">this form needs JavaScript. <a href="seller.html">seller login</a></p></noscript>
     </section>
     <section class="apply" id="apply" aria-live="polite" hidden></section>
   </main>
 
-  <footer class="site-footer portal-shell"></footer>
+  <footer class="site-footer portal-shell" data-variant="minimal"></footer>
 
   <script src="supabase.min.js"></script>
   <script src="supabase-config.js"></script>
