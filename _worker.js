@@ -2885,7 +2885,7 @@ async function handleSupplierInterest(request, env) {
   const blocked = await publicIntakeGate(request, env);
   if (blocked) return blocked;
 
-  const body = await readSmallJson(request, 2048);
+  const body = await readSmallJson(request, 4096);
   if (!body) return json(400, { error: "Invalid request." });
 
   // Bots: a filled hidden field, or a form answered faster than a person can.
@@ -2900,6 +2900,9 @@ async function handleSupplierInterest(request, env) {
   const category = ["closet", "store", "brand"].includes(body.category) ? body.category : null;
   const ref = /^[A-Za-z0-9]{20}$/.test(String(body.ref || "")) ? String(body.ref) : null;
   const hint = body.source === "direct" ? "direct" : "organic";
+  const details = body.detail_update === true;
+  const where = String(body.where || "").trim().slice(0, 300);
+  const note = String(body.note || "").trim().slice(0, 1000);
 
   try {
     let result;
@@ -2914,6 +2917,21 @@ async function handleSupplierInterest(request, env) {
       if (result && result.error === "busy") return json(429, { error: "Too many right now. Please try again shortly." });
       return json(500, { error: "Could not save. Please try again." });
     }
+    // Interest is saved even if mail is temporarily unavailable. Extra details
+    // are sent only by email, so never claim they were delivered if mail fails.
+    const inbox = env.CONTACT_EMAIL || env.ADMIN_EMAIL;
+    let notified = false;
+    if (inbox && env.RESEND_API_KEY) {
+      const text = `New seller ${details ? "details" : "interest"}\n\nEmail: ${email}\nType: ${category || "not provided"}${details ? `\nWhere to see their work: ${where || "not provided"}\nAdditional details: ${note || "not provided"}` : ""}`;
+      try {
+        const sent = await sendViaResend(env, { from: FROM_ADDRESS, to: [inbox], reply_to: email,
+          subject: details ? "poda seller interest — more details" : "new poda seller interest",
+          text, html: `<pre style="font-family:inherit;white-space:pre-wrap;word-wrap:break-word;">${escapeHTML(text)}</pre>` });
+        notified = sent.ok;
+        if (!sent.ok) console.error("Seller interest notification failed:", sent.status);
+      } catch (e) { console.error("Seller interest notification failed:", e && e.message); }
+    } else console.error("Seller interest notification is not configured");
+    if (details && !notified) return json(503, { error: "Your email is saved, but details could not be sent. Please try again." });
     return json(200, { ok: true, token: result.token, category: result.category || null });
   } catch (e) {
     console.error("Supplier interest failed:", e && e.message);
