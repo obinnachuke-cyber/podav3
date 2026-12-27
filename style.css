@@ -5367,3 +5367,55 @@ body:not(.admin-body) main:has(~ .site-footer):not([hidden]) {
   .poda-elevator__chevron { transform: scale(.75); }
   .poda-elevator__arrow--down .poda-elevator__chevron { transform: rotate(180deg) scale(.75); }
 }
+
+/* Index: "Ask about a piece" window. The card is the Shop/Inbox window (.shop-empty__card and
+   friends); this adds the close button, the fields and its place in the grid. It takes the place
+   of one row: short, and on a computer about half a row wide with the photos filling in beside it.
+   On a phone it is the full row. */
+.idx-inq { grid-column: span 2; display: flex; justify-content: center; align-items: center; }
+.idx-inq__card { width: min(100%, 560px); }
+.idx-inq .shop-empty__body { padding: 12px 14px 12px; }
+.idx-inq .shop-empty__intro { margin-bottom: 10px; padding-top: 0; }
+.idx-inq__bar { justify-content: space-between; gap: 8px; padding-right: 4px; min-height: 28px; }
+.idx-inq__close {
+  flex: 0 0 auto; width: 23px; height: 22px; padding: 0; cursor: pointer;
+  color: var(--text); background: var(--bg-box); border-radius: 0;
+  font: 700 19px/1 var(--font);
+  border: 1px solid; border-color: #efefef #000 #000 #efefef;
+  box-shadow: inset 2px 2px #fff, inset -2px -2px #666;
+}
+.idx-inq__close:active { box-shadow: inset 2px 2px #666; }
+/* Phone and tablet: the piece on top, then email and Send. Computer: all three in one line. */
+.idx-inq__fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.idx-inq__fields input[name="piece"] { grid-column: 1 / -1; }
+.idx-inq__field {
+  display: block; width: 100%; box-sizing: border-box; min-width: 0; min-height: 40px;
+  background: #fff; color: #15151A; border: 2px inset #ddd; border-radius: 0; padding: 6px 10px; font: 16px var(--font-sans);
+}
+.idx-inq__field::placeholder { font-size: 14px; color: #8A8882; }
+.idx-inq__send {
+  min-height: 40px; padding: 0 14px; cursor: pointer;
+  color: var(--text); background: var(--bg-box); border-radius: 0;
+  font: 700 12px/1 var(--font); text-transform: uppercase; letter-spacing: .06em;
+  border: 1px solid; border-color: #efefef #000 #000 #efefef;
+  box-shadow: inset 2px 2px #fff, inset -2px -2px #666;
+}
+.idx-inq__send:hover { background: var(--bg-box-hover); }
+.idx-inq__send:active { box-shadow: inset 2px 2px #666; }
+.idx-inq__send:disabled { opacity: .6; cursor: default; }
+.idx-inq__field:focus-visible, .idx-inq__send:focus-visible, .idx-inq__close:focus-visible,
+.idx-inq__consent input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.idx-inq__consent { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font: 400 10.5px/1.45 var(--font); color: var(--text-dim); }
+.idx-inq__consent input { flex: none; width: 14px; height: 14px; min-height: 0; margin: 1px 0 0; accent-color: var(--accent); }
+.idx-inq__msg { margin: 5px 0 0; font: 400 11px/1.5 var(--font); color: var(--text-dim); }
+.idx-inq__msg:empty { display: none; }
+.idx-inq__msg--bad { color: #b3261e; }
+.idx-inq .shop-empty__sub a { color: var(--accent-ink); }
+@media (min-width: 900px) {
+  .idx-inq { grid-column: span 3; }
+  .idx-inq__fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .idx-inq__fields input[name="piece"] { grid-column: auto; }
+}
+@media (max-width: 360px) {
+  .idx-inq__send { padding: 0 9px; }
+}
