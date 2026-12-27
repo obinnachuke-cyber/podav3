@@ -63,6 +63,7 @@ body.hiw-page { background: var(--bg-box); }
 .hiw-cat { margin: 0 0 6px; font-family: var(--font); font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-ink); }
 .hiw.is-live .hiw-cat { display: none; }
 [data-cat-list][hidden] { display: none; }
+[data-brand-only][hidden], [data-nonbrand-only][hidden] { display: none; }
 .hiw:not(.is-live) [data-cat-list] + [data-cat-list] { margin-top: 22px; }
 .hiw-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
 .hiw-list li { padding: 15px 0; border-bottom: 1px solid var(--border); font-family: var(--font); font-size: 14px; line-height: 1.5; letter-spacing: 0.01em; }
