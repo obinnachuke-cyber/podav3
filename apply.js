@@ -264,6 +264,7 @@
             <span>${esc(t.label)}</span><span aria-hidden="true">→</span>
           </button>`).join("")}
         </div>
+        <p class="apply-note">independent brands: right now, there’s no listing fee and poda takes 0% commission. <a href="how-it-works.html">learn how it works</a>.</p>
         <div class="apply-nav"><button type="button" class="btn" data-act="back">Back</button><span></span></div>
       </div>`);
     },
@@ -294,9 +295,9 @@
     photos() {
       return shell(`<form novalidate data-form="photos">
         ${progress("photos")}
-        <h1 class="visually-hidden-input">Show us your closet.</h1>
+        <h1 class="visually-hidden-input">${state.type === "brand" ? "Show us your pieces." : "Show us your closet."}</h1>
         <div class="field apply-offering">
-          <label for="offering">What are you trying to sell?</label>
+          <label for="offering">${state.type === "brand" ? "Tell us about your brand and the pieces you’d like to share." : "What are you trying to sell?"}</label>
           <textarea id="offering" name="offering" maxlength="1000" rows="4" required aria-describedby="applyError">${esc(state.draft.offering !== undefined ? state.draft.offering : state.offering)}</textarea>
         </div>
         <label class="upload-dropzone apply-drop" for="applyFiles" id="applyDrop">
@@ -531,4 +532,5 @@
   // "Apply to sell" button goes. Links from other pages use it.
   if (location.hash === "#apply") show("type");
   else show("intro", { focus: false });
+  window.addEventListener("hashchange", () => { if (location.hash === "#apply") show("type"); });
 })();

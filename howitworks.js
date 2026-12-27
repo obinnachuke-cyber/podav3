@@ -43,6 +43,8 @@
     lists.forEach(function (list) {
       list.hidden = list.getAttribute("data-cat-list") !== category;
     });
+    root.querySelectorAll("[data-brand-only]").forEach(function (el) { el.hidden = category !== "brand"; });
+    root.querySelectorAll("[data-nonbrand-only]").forEach(function (el) { el.hidden = category === "brand" || !category; });
     choices.forEach(function (btn) {
       var on = btn.getAttribute("data-choice") === category;
       btn.classList.toggle("is-selected", on);

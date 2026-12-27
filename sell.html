@@ -10,28 +10,86 @@
   <meta name="apple-mobile-web-app-title" content="poda" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Sell with poda — poda</title>
-  <meta name="description" content="Apply to sell with poda." />
+  <meta name="description" content="Get in touch about selling with poda." />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body class="sell-page">
   <header class="site-header" id="siteHeader">
     <div class="site-header__inner"></div>
   </header>
 
   <main class="portal-shell">
-    <section class="apply" id="apply" aria-live="polite">
-      <noscript>
-        <p class="apply-error">This application needs JavaScript. <a class="product-link" href="seller.html">Seller login →</a></p>
-      </noscript>
+    <section class="sell-interest" id="sellInterest" aria-label="Sell with poda">
+      <div class="apply-card">
+        <span class="apply-tab" aria-hidden="true">sell with poda</span>
+        <div class="apply-card__body sell-interest__body">
+          <div data-sell-start>
+            <h1 class="sell-interest__title">sell with poda</h1>
+            <p class="sell-interest__copy">we bring together independent brands, vintage sellers, and pieces from private closets.</p>
+            <p class="sell-interest__copy">interested in being part of the selection? leave your email and we’ll be in touch.</p>
+            <form data-sell-email-form novalidate>
+              <label for="sellEmail">email address</label>
+              <div class="sell-interest__row">
+                <input id="sellEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="200" required aria-describedby="sellEmailError" />
+                <input class="visually-hidden-input" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
+                <button class="btn btn--primary" type="submit" aria-label="submit email address">→</button>
+              </div>
+              <p class="apply-error" id="sellEmailError" role="alert" hidden></p>
+            </form>
+            <a class="sell-interest__link" href="privacy.html#seller-interest">privacy</a>
+          </div>
+          <div data-sell-thanks hidden>
+            <h1 class="sell-interest__title" tabindex="-1" data-sell-thanks-title>thanks for your interest.</h1>
+            <p class="sell-interest__copy">we’ll be in touch. if you’d like, tell us a little more about what you do.</p>
+            <div class="sell-interest__actions">
+              <button type="button" class="btn btn--primary" data-sell-more>share more</button>
+              <a class="sell-interest__link" href="index.html">back to poda</a>
+            </div>
+          </div>
+          <form data-sell-details hidden novalidate>
+            <h1 class="sell-interest__title" tabindex="-1" data-sell-details-title>tell us more</h1>
+            <p class="sell-interest__copy">all of this is optional. no photos needed.</p>
+            <label for="sellType">what best describes you?</label>
+            <select id="sellType" name="category">
+              <option value="">select one (optional)</option>
+              <option value="brand">independent brand</option>
+              <option value="store">vintage / resale seller</option>
+              <option value="closet">private closet</option>
+            </select>
+            <label for="sellWhere">where can we see your work or pieces?</label>
+            <input id="sellWhere" name="where" type="text" maxlength="300" placeholder="instagram, website, or a few words" />
+            <label for="sellNote">anything else you’d like us to know?</label>
+            <textarea id="sellNote" name="note" rows="3" maxlength="1000"></textarea>
+            <p class="apply-error" data-sell-details-error role="alert" hidden></p>
+            <div class="sell-interest__actions">
+              <button type="submit" class="btn btn--primary">send details</button>
+              <a class="sell-interest__link" href="index.html">back to poda</a>
+            </div>
+          </form>
+          <div data-sell-done hidden>
+            <h1 class="sell-interest__title" tabindex="-1" data-sell-done-title>thank you.</h1>
+            <p class="sell-interest__copy">your details have been sent. we’ll be in touch.</p>
+            <a class="sell-interest__link" href="index.html">back to poda</a>
+          </div>
+        </div>
+      </div>
+      <nav class="sell-interest__footer" aria-label="Seller links">
+        <a class="sell-interest__link" href="how-it-works.html">how it works</a>
+        <a class="sell-interest__link" href="seller.html">seller sign in</a>
+        <a class="sell-interest__link" href="#apply">application</a>
+      </nav>
+      <noscript><p class="apply-error">this form needs JavaScript. <a href="seller.html">seller login</a></p></noscript>
     </section>
+    <section class="apply" id="apply" aria-live="polite" hidden></section>
   </main>
 
-  <footer class="site-footer portal-shell"></footer>
+  <footer class="site-footer portal-shell" data-variant="minimal"></footer>
 
   <script src="supabase.min.js"></script>
   <script src="supabase-config.js"></script>
   <script src="db.js"></script>
   <script src="apply.js"></script>
+  <script src="sell-interest.js"></script>
   <script src="subscribe.js"></script>
   <script src="layout.js"></script>
 </body>
