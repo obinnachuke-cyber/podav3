@@ -532,4 +532,5 @@
   // "Apply to sell" button goes. Links from other pages use it.
   if (location.hash === "#apply") show("type");
   else show("intro", { focus: false });
+  window.addEventListener("hashchange", () => { if (location.hash === "#apply") show("type"); });
 })();
