@@ -85,6 +85,7 @@ const INCLUDE = [
   "study.js",
   "submit.js",
   "apply.js",
+  "sell-interest.js",
   "subscribe.js",
   "admin.js",
   "seller.js",
